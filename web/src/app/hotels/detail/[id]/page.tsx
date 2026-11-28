@@ -141,16 +141,27 @@ function HotelDetailContent() {
   const selectedRoom =
     hotelRooms.find((r: any) => r.id === selectedRoomId) || hotelRooms[0];
 
-  const galleryImages = Array.isArray(hotel.images) && hotel.images.length > 0
+  const rawImages = Array.isArray(hotel.images) && hotel.images.length > 0
     ? hotel.images
     : [hotel.thumbnailUrl || hotel.imageUrl || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'];
+
+  const fallbackImg = rawImages[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800';
+  const galleryImages = [
+    rawImages[0] || fallbackImg,
+    rawImages[1] || rawImages[0] || fallbackImg,
+    rawImages[2] || rawImages[0] || fallbackImg,
+    rawImages[3] || rawImages[0] || fallbackImg,
+    rawImages[4] || rawImages[0] || fallbackImg,
+  ];
+
+  const safeStarCount = Math.min(5, Math.max(1, Math.round(Number(hotel.starRating) || 4)));
 
   const handleBookNow = (targetRoomId?: string) => {
     const rId = targetRoomId || selectedRoom.id;
     const targetRoom = hotelRooms.find((r: any) => r.id === rId) || selectedRoom;
     const plan = selectedMealPlans[rId] || 'BREAKFAST';
     const extra = plan === 'BREAKFAST' ? 1200 : plan === 'ALL_MEALS' ? 2800 : 0;
-    const finalPrice = targetRoom.price + extra;
+    const finalPrice = (Number(targetRoom.price) || 4500) + extra;
     const planLabel =
       plan === 'BREAKFAST'
         ? 'Free Buffet Breakfast (CP)'
@@ -189,7 +200,7 @@ function HotelDetailContent() {
             <div>
               <div className="flex items-center gap-2 mb-1.5">
                 <div className="flex items-center text-amber-400">
-                  {Array.from({ length: Number(hotel.starRating) || 4 }).map((_, i) => (
+                  {Array.from({ length: safeStarCount }).map((_, i) => (
                     <Star key={i} className="h-4 w-4 fill-current" />
                   ))}
                 </div>
@@ -354,7 +365,7 @@ function HotelDetailContent() {
                       </h3>
 
                       <ul className="mt-4 space-y-2 text-xs text-slate-600">
-                        {room.inclusions.map((inc: string, i: number) => (
+                        {(Array.isArray(room.inclusions) ? room.inclusions : ['Free High-Speed WiFi']).map((inc: string, i: number) => (
                           <li key={i} className="flex items-center gap-2">
                             <Check className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                             <span>{inc}</span>
@@ -584,6 +595,26 @@ function HotelDetailContent() {
                 <span className="text-[10px] text-slate-400 block uppercase font-bold">Beachfront Landmark</span>
                 <strong className="text-sm font-bold text-slate-900">Sinquerim Beach: 400 m</strong>
                 <p className="text-slate-500 text-[11px] mt-0.5">Direct private footpath through resort gardens</p>
+              </div>
+            </div>
+
+            {/* MMT FEATURE: Interactive Satellite / Map Embed */}
+            <div className="mt-4 rounded-2xl overflow-hidden border border-slate-200 shadow-xs relative h-80 w-full bg-slate-100">
+              <iframe
+                title="Property Satellite Location Map"
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                src={`https://www.google.com/maps?q=${encodeURIComponent(
+                  `${hotel.name}, ${hotel.area || ''}, ${hotel.city}, India`
+                )}&output=embed`}
+              />
+              <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-900 shadow-md flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-[#C25E34]" />
+                <span>{hotel.name} • {hotel.city} (Exact Map Coordinates)</span>
               </div>
             </div>
           </div>

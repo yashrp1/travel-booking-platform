@@ -16,10 +16,13 @@ import {
   X,
   ChevronRight,
   Check,
+  UserCheck,
+  UserPlus,
 } from 'lucide-react';
 // removed mock-data import
 import { apiClient } from '@/lib/api-client';
 import AuthModal, { CustomerProfile } from '@/components/auth/AuthModal';
+import { getSavedTravelers, saveTraveler, SavedTraveler } from '@/lib/saved-travelers';
 
 const SPECIAL_REQUEST_OPTIONS = [
   '🚭 Non-Smoking Room',
@@ -111,6 +114,17 @@ function HotelCheckoutContent() {
   const [paymentMode, setPaymentMode] = useState<'PAY_NOW' | 'PAY_AT_HOTEL'>('PAY_NOW');
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUserLoggedIn, setIsUserLoggedIn] = useState(false);
+  const [savedTravelersList, setSavedTravelersList] = useState<SavedTraveler[]>([]);
+  const [saveToProfile, setSaveToProfile] = useState(true);
+
+  useEffect(() => {
+    const refreshTravelers = () => {
+      setSavedTravelersList(getSavedTravelers());
+    };
+    refreshTravelers();
+    window.addEventListener('wanderstay_travelers_changed', refreshTravelers);
+    return () => window.removeEventListener('wanderstay_travelers_changed', refreshTravelers);
+  }, []);
 
   useEffect(() => {
     const checkAuth = () => {
@@ -356,6 +370,16 @@ function HotelCheckoutContent() {
       return;
     }
 
+    if (saveToProfile && firstName.trim() && lastName.trim()) {
+      saveTraveler({
+        title,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+      });
+    }
+
     await proceedWithBooking();
   };
 
@@ -489,13 +513,52 @@ function HotelCheckoutContent() {
             </div>
 
             {/* Guest Form */}
-            <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-xs">
-              <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <span>Guest Information (Lead Passenger)</span>
-                <span className="text-[11px] font-normal text-slate-400">
-                  (Government ID verification required at check-in)
-                </span>
-              </h2>
+            <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span>Guest Information (Lead Passenger)</span>
+                  <span className="text-[11px] font-normal text-slate-400">
+                    (ID verification required at check-in)
+                  </span>
+                </h2>
+
+                {savedTravelersList.length > 0 && (
+                  <span className="text-[11px] font-bold text-[#C25E34] bg-[#EFF6FF] px-2.5 py-0.5 rounded-full border border-[#94A3B8]/30">
+                    ⚡ {savedTravelersList.length} Saved Co-Travelers Available
+                  </span>
+                )}
+              </div>
+
+              {/* MMT FEATURE: Saved Co-Travelers Quick Autofill */}
+              {savedTravelersList.length > 0 && (
+                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    1-Click Select Saved Co-Traveler:
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {savedTravelersList.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => {
+                          if (st.title) setTitle(st.title);
+                          setFirstName(st.firstName);
+                          setLastName(st.lastName);
+                          if (st.email) setEmail(st.email);
+                          if (st.phone) {
+                            const rawDigits = st.phone.replace(/\D/g, '');
+                            setPhone(rawDigits.length >= 10 ? rawDigits.slice(-10) : rawDigits);
+                          }
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#C25E34] hover:bg-orange-50/50 text-xs font-semibold text-slate-800 transition-all cursor-pointer shadow-2xs"
+                      >
+                        <UserCheck className="h-3.5 w-3.5 text-[#C25E34]" />
+                        <span>{st.title ? `${st.title}. ` : ''}{st.firstName} {st.lastName}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <form onSubmit={handlePaymentSubmit} id="checkout-form" className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
@@ -567,6 +630,19 @@ function HotelCheckoutContent() {
                       className="w-full rounded-lg border border-slate-200 p-2 text-xs font-medium focus:border-[#C25E34] focus:outline-none"
                     />
                   </div>
+                </div>
+
+                {/* Save Co-Traveler Checkbox */}
+                <div className="pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-semibold select-none">
+                    <input
+                      type="checkbox"
+                      checked={saveToProfile}
+                      onChange={(e) => setSaveToProfile(e.target.checked)}
+                      className="h-4 w-4 rounded accent-[#C25E34] cursor-pointer"
+                    />
+                    <span>Save this traveler details to my profile for faster 1-click future bookings</span>
+                  </label>
                 </div>
 
                 {/* MMT FEATURE 2: Special Requests Chips */}

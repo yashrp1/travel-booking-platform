@@ -7,6 +7,11 @@ import Footer from '@/components/layout/Footer';
 import {
   Hotel,
   Car,
+  Bus,
+  Users,
+  UserPlus,
+  Trash2,
+  Plus,
   MapPin,
   Clock,
   Calendar,
@@ -21,15 +26,33 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import {
+  getSavedTravelers,
+  saveTraveler,
+  deleteTraveler,
+  SavedTraveler,
+} from '@/lib/saved-travelers';
 
 type StatusFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'CANCELLED';
 
 export default function MyBookingsPage() {
-  const [activeTab, setActiveTab] = useState<'HOTELS' | 'CABS'>('HOTELS');
+  const [activeTab, setActiveTab] = useState<'HOTELS' | 'CABS' | 'BUSES' | 'TRAVELERS'>('HOTELS');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [cancellingRef, setCancellingRef] = useState<string | null>(null);
+
+  // Saved Co-Travelers State
+  const [savedTravelers, setSavedTravelers] = useState<SavedTraveler[]>([]);
+  const [isAddingTraveler, setIsAddingTraveler] = useState(false);
+  const [newTraveler, setNewTraveler] = useState({
+    firstName: '',
+    lastName: '',
+    age: 28,
+    gender: 'M',
+    phone: '',
+    email: '',
+  });
 
   // MMT Feature Modals
   const [activeInvoice, setActiveInvoice] = useState<any | null>(null);
@@ -54,7 +77,29 @@ export default function MyBookingsPage() {
 
   useEffect(() => {
     fetchBookings();
+    setSavedTravelers(getSavedTravelers());
   }, []);
+
+  const handleAddTraveler = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTraveler.firstName.trim()) return;
+    saveTraveler({
+      firstName: newTraveler.firstName.trim(),
+      lastName: newTraveler.lastName.trim(),
+      age: Number(newTraveler.age) || 25,
+      gender: newTraveler.gender as 'M' | 'F',
+      phone: newTraveler.phone,
+      email: newTraveler.email,
+    });
+    setSavedTravelers(getSavedTravelers());
+    setNewTraveler({ firstName: '', lastName: '', age: 28, gender: 'M', phone: '', email: '' });
+    setIsAddingTraveler(false);
+  };
+
+  const handleDeleteTraveler = (id: string) => {
+    deleteTraveler(id);
+    setSavedTravelers(getSavedTravelers());
+  };
 
   const handleCancel = async (ref: string) => {
     if (!confirm(`Are you sure you want to cancel booking ${ref}? Full refund will be initiated.`)) {
@@ -163,10 +208,10 @@ export default function MyBookingsPage() {
         </div>
 
         {/* Category Tabs */}
-        <div className="flex border-b border-slate-200 gap-4 text-sm font-bold">
+        <div className="flex border-b border-slate-200 gap-4 text-sm font-bold overflow-x-auto pb-1">
           <button
             onClick={() => setActiveTab('HOTELS')}
-            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer ${
+            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer shrink-0 ${
               activeTab === 'HOTELS'
                 ? 'border-[#C25E34] text-[#C25E34]'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -178,7 +223,7 @@ export default function MyBookingsPage() {
 
           <button
             onClick={() => setActiveTab('CABS')}
-            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer ${
+            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer shrink-0 ${
               activeTab === 'CABS'
                 ? 'border-[#C25E34] text-[#C25E34]'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -187,154 +232,423 @@ export default function MyBookingsPage() {
             <Car className="h-4 w-4" />
             <span>Chauffeur Cabs ({bookings.filter((b) => b.category === 'CAB').length})</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('BUSES')}
+            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer shrink-0 ${
+              activeTab === 'BUSES'
+                ? 'border-[#C25E34] text-[#C25E34]'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <Bus className="h-4 w-4" />
+            <span>Intercity Buses</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('TRAVELERS')}
+            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer shrink-0 ${
+              activeTab === 'TRAVELERS'
+                ? 'border-[#C25E34] text-[#C25E34]'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Saved Co-Travelers ({savedTravelers.length})</span>
+          </button>
         </div>
 
-        {/* MMT Feature: Trip Status Sub-Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(['ALL', 'UPCOMING', 'COMPLETED', 'CANCELLED'] as StatusFilter[]).map((filter) => (
-            <button
-              key={filter}
-              onClick={() => setStatusFilter(filter)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                statusFilter === filter
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-[#C25E34]'
-              }`}
-            >
-              {filter === 'ALL' && 'All Bookings'}
-              {filter === 'UPCOMING' && 'Upcoming Trips'}
-              {filter === 'COMPLETED' && 'Completed Stays'}
-              {filter === 'CANCELLED' && 'Cancelled'}
-            </button>
-          ))}
-        </div>
+        {/* VIEW 1: SAVED CO-TRAVELERS MANAGER */}
+        {activeTab === 'TRAVELERS' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div>
+                <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                  <Users className="h-5 w-5 text-[#C25E34]" />
+                  <span>Saved Co-Travelers Directory</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Manage passenger profiles for 1-click automatic autofill during Hotel, Bus, and Cab reservations.
+                </p>
+              </div>
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-16 gap-3 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-[#C25E34]" />
-            <span className="text-sm font-bold">Loading your reservations...</span>
-          </div>
-        ) : filteredBookings.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200 space-y-3">
-            <p>No reservations found under &quot;{statusFilter.toLowerCase()}&quot;.</p>
-            <Link
-              href={activeTab === 'HOTELS' ? '/hotels/listing' : '/cabs/listing'}
-              className="btn-search-gradient inline-block px-5 py-2 text-white font-bold text-xs uppercase rounded-full shadow-md"
-            >
-              Search {activeTab === 'HOTELS' ? 'Hotels' : 'Cabs'}
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredBookings.map((b) => (
-              <div
-                key={b.bookingReference}
-                className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4"
+              <button
+                type="button"
+                onClick={() => setIsAddingTraveler(!isAddingTraveler)}
+                className="px-5 py-2.5 rounded-xl bg-[#C25E34] hover:bg-[#A84A24] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
               >
-                <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-2">
+                <UserPlus className="h-4 w-4" />
+                <span>{isAddingTraveler ? 'Cancel' : 'Add New Co-Traveler'}</span>
+              </button>
+            </div>
+
+            {/* ADD TRAVELER FORM */}
+            {isAddingTraveler && (
+              <form onSubmit={handleAddTraveler} className="p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-4 animate-in fade-in">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                  New Co-Traveler Profile
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <span className="text-xs font-mono font-bold text-slate-500">
-                      ID: {b.bookingReference}
-                    </span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span
-                        className={`rounded font-extrabold px-2 py-0.5 text-xs ${
-                          b.status === 'CONFIRMED'
-                            ? 'bg-orange-50 text-[#C25E34] border border-orange-200'
-                            : b.status === 'COMPLETED'
-                            ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                            : b.status === 'CANCELLED'
-                            ? 'bg-rose-50 text-rose-700'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      First Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Priya"
+                      value={newTraveler.firstName}
+                      onChange={(e) => setNewTraveler({ ...newTraveler, firstName: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Last Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Sharma"
+                      value={newTraveler.lastName}
+                      onChange={(e) => setNewTraveler({ ...newTraveler, lastName: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Age *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      max="120"
+                      value={newTraveler.age}
+                      onChange={(e) => setNewTraveler({ ...newTraveler, age: Number(e.target.value) })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Gender *
+                    </label>
+                    <select
+                      value={newTraveler.gender}
+                      onChange={(e) => setNewTraveler({ ...newTraveler, gender: e.target.value as any })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                    >
+                      <option value="M">Male</option>
+                      <option value="F">Female</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Mobile Number (Optional)
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="+91 98765 43210"
+                      value={newTraveler.phone}
+                      onChange={(e) => setNewTraveler({ ...newTraveler, phone: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Email Address (Optional)
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="traveler@example.com"
+                      value={newTraveler.email}
+                      onChange={(e) => setNewTraveler({ ...newTraveler, email: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingTraveler(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#C25E34] text-white text-xs font-bold hover:bg-[#A84A24] cursor-pointer shadow-sm"
+                  >
+                    Save Traveler Profile
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* LIST OF SAVED TRAVELERS */}
+            {savedTravelers.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center text-slate-500 border border-slate-200 space-y-3">
+                <Users className="h-10 w-10 text-slate-300 mx-auto" />
+                <h3 className="text-base font-bold text-slate-900">No Co-Travelers Saved Yet</h3>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Add family members or frequent travel companions once, and auto-fill their passenger details in 1 click during booking.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingTraveler(true)}
+                  className="px-5 py-2 bg-[#C25E34] text-white rounded-xl text-xs font-bold shadow-md cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add First Co-Traveler</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {savedTravelers.map((st) => (
+                  <div
+                    key={st.id}
+                    className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-[#C25E34] transition-all flex flex-col justify-between space-y-3"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-orange-100 text-[#C25E34] font-black flex items-center justify-center text-sm shrink-0">
+                          {st.firstName.charAt(0)}{st.lastName.charAt(0)}
+                        </div>
+                        <div>
+                          <strong className="text-sm font-black text-slate-900 block">
+                            {st.firstName} {st.lastName}
+                          </strong>
+                          <span className="text-[11px] text-slate-500 font-semibold">
+                            {st.gender === 'M' ? 'Male' : 'Female'} • Age {st.age}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTraveler(st.id)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        title="Delete Co-Traveler"
                       >
-                        {b.status}
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                      {st.phone && <p>📱 {st.phone}</p>}
+                      {st.email && <p>✉️ {st.email}</p>}
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                        ✓ 1-Click Checkout Enabled
                       </span>
-                      <span className="text-xs text-slate-400">
-                        {b.createdAt ? new Date(b.createdAt).toLocaleDateString() : 'Active Reservation'}
-                      </span>
-                      {b.hasZeroCancellation && (
-                        <span className="text-[10px] bg-orange-50 text-[#C25E34] border border-orange-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
-                          <ShieldCheck className="h-3 w-3 text-[#C25E34]" /> Zero-Cancel Covered
-                        </span>
-                      )}
                     </div>
                   </div>
-
-                  <div className="text-left sm:text-right">
-                    <span className="text-xs text-slate-400 block font-medium">Total Amount</span>
-                    <span className="text-xl font-black text-slate-900">
-                      ₹{b.totalPayable?.toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col md:flex-row gap-5 items-start">
-                  <img
-                    src={
-                      b.category === 'CAB'
-                        ? 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80'
-                        : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80'
-                    }
-                    alt="Booking Thumbnail"
-                    className="h-24 w-36 rounded-xl object-cover shrink-0"
-                  />
-                  <div className="flex-1 space-y-1">
-                    <h3 className="text-lg font-black text-slate-900">
-                      {b.hotelName || b.cabName || 'Hotel / Cab Service'}
-                    </h3>
-                    <p className="text-xs text-slate-500 flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-[#C25E34]" />
-                      <span>
-                        {b.category === 'CAB'
-                          ? `Route: ${b.sourceCity || 'Delhi'} to ${b.destinationCity || 'Agra'}`
-                          : `${b.city || 'Goa'}, India`}
-                      </span>
-                    </p>
-                    <p className="text-xs text-slate-600 pt-1">
-                      Guest: {b.leadGuestName || b.passengerName || 'Valued Traveler'}
-                    </p>
-                    <p className="text-xs text-[#C25E34] font-semibold">
-                      {b.category === 'CAB'
-                        ? `Departure: ${b.pickupDate || '2026-11-12'} at ${b.pickupTime || '07:00 AM'}`
-                        : `Check-in: ${b.checkInDate} → Check-out: ${b.checkOutDate}`}
-                    </p>
-                  </div>
-
-                  {/* MakeMyTrip Action Buttons: Tax Invoice, QR Voucher, Cancel */}
-                  <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setActiveVoucher(b)}
-                      className="rounded-full bg-[#C25E34] hover:bg-[#A84F2A] px-5 py-2 text-center text-xs font-bold uppercase tracking-wider text-white shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <QrCode className="h-3.5 w-3.5" />
-                      <span>View QR Voucher</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenInvoice(b.bookingReference)}
-                      className="rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <FileText className="h-3.5 w-3.5 text-[#C25E34]" />
-                      <span>Download Tax Invoice</span>
-                    </button>
-
-                    {b.status === 'CONFIRMED' && (
-                      <button
-                        onClick={() => handleCancel(b.bookingReference)}
-                        disabled={cancellingRef === b.bookingReference}
-                        className="rounded-full border border-rose-200 text-[#E41B23] hover:bg-rose-50 px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        {cancellingRef === b.bookingReference ? 'Cancelling...' : 'Cancel Booking'}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
+        )}
+
+        {/* VIEW 2: INTERCITY BUSES */}
+        {activeTab === 'BUSES' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div>
+                <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                  <Bus className="h-5 w-5 text-[#C25E34]" />
+                  <span>Intercity Bus Reservations</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  View your digital M-Tickets, track coach departures, and explore popular interstate bus routes.
+                </p>
+              </div>
+
+              <Link
+                href="/buses"
+                className="px-5 py-2.5 rounded-xl bg-[#C25E34] hover:bg-[#A84A24] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Book Luxury Bus</span>
+              </Link>
+            </div>
+
+            <div className="bg-white rounded-2xl p-10 text-center text-slate-500 border border-slate-200 space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#C25E34] flex items-center justify-center mx-auto">
+                <Bus className="w-7 h-7" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900">Book Luxury Sleeper &amp; Multi-Axle Buses</h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Explore thousands of routes across India with Zingbus, IntrCity, VRL, and KSRTC Swift. Enjoy 10% round-trip savings.
+              </p>
+              <Link
+                href="/buses"
+                className="btn-search-gradient inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-xs font-bold shadow-md cursor-pointer"
+              >
+                <span>Search Buses &amp; Reserve Berths</span>
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 3 & 4: HOTELS & CABS RESERVATIONS */}
+        {(activeTab === 'HOTELS' || activeTab === 'CABS') && (
+          <>
+            {/* MMT Feature: Trip Status Sub-Filter Chips */}
+            <div className="flex flex-wrap items-center gap-2">
+              {(['ALL', 'UPCOMING', 'COMPLETED', 'CANCELLED'] as StatusFilter[]).map((filter) => (
+                <button
+                  key={filter}
+                  onClick={() => setStatusFilter(filter)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    statusFilter === filter
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-white text-slate-700 border border-slate-200 hover:border-[#C25E34]'
+                  }`}
+                >
+                  {filter === 'ALL' && 'All Bookings'}
+                  {filter === 'UPCOMING' && 'Upcoming Trips'}
+                  {filter === 'COMPLETED' && 'Completed Stays'}
+                  {filter === 'CANCELLED' && 'Cancelled'}
+                </button>
+              ))}
+            </div>
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-16 gap-3 text-slate-500">
+                <Loader2 className="h-6 w-6 animate-spin text-[#C25E34]" />
+                <span className="text-sm font-bold">Loading your reservations...</span>
+              </div>
+            ) : filteredBookings.length === 0 ? (
+              <div className="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200 space-y-3">
+                <p>No reservations found under &quot;{statusFilter.toLowerCase()}&quot;.</p>
+                <Link
+                  href={activeTab === 'HOTELS' ? '/hotels/listing' : '/cabs/listing'}
+                  className="btn-search-gradient inline-block px-5 py-2 text-white font-bold text-xs uppercase rounded-full shadow-md"
+                >
+                  Search {activeTab === 'HOTELS' ? 'Hotels' : 'Cabs'}
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredBookings.map((b) => (
+                  <div
+                    key={b.bookingReference}
+                    className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-2">
+                      <div>
+                        <span className="text-xs font-mono font-bold text-slate-500">
+                          ID: {b.bookingReference}
+                        </span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span
+                            className={`rounded font-extrabold px-2 py-0.5 text-xs ${
+                              b.status === 'CONFIRMED'
+                                ? 'bg-orange-50 text-[#C25E34] border border-orange-200'
+                                : b.status === 'COMPLETED'
+                                ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                                : b.status === 'CANCELLED'
+                                ? 'bg-rose-50 text-rose-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {b.status}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {b.createdAt ? new Date(b.createdAt).toLocaleDateString() : 'Active Reservation'}
+                          </span>
+                          {b.hasZeroCancellation && (
+                            <span className="text-[10px] bg-orange-50 text-[#C25E34] border border-orange-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                              <ShieldCheck className="h-3 w-3 text-[#C25E34]" /> Zero-Cancel Covered
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="text-left sm:text-right">
+                        <span className="text-xs text-slate-400 block font-medium">Total Amount</span>
+                        <span className="text-xl font-black text-slate-900">
+                          ₹{b.totalPayable?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row gap-5 items-start">
+                      <img
+                        src={
+                          b.category === 'CAB'
+                            ? 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80'
+                            : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80'
+                        }
+                        alt="Booking Thumbnail"
+                        className="h-24 w-36 rounded-xl object-cover shrink-0"
+                      />
+                      <div className="flex-1 space-y-1">
+                        <h3 className="text-lg font-black text-slate-900">
+                          {b.hotelName || b.cabName || 'Hotel / Cab Service'}
+                        </h3>
+                        <p className="text-xs text-slate-500 flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 text-[#C25E34]" />
+                          <span>
+                            {b.category === 'CAB'
+                              ? `Route: ${b.sourceCity || 'Delhi'} to ${b.destinationCity || 'Agra'}`
+                              : `${b.city || 'Goa'}, India`}
+                          </span>
+                        </p>
+                        <p className="text-xs text-slate-600 pt-1">
+                          Guest: {b.leadGuestName || b.passengerName || 'Valued Traveler'}
+                        </p>
+                        <p className="text-xs text-[#C25E34] font-semibold">
+                          {b.category === 'CAB'
+                            ? `Departure: ${b.pickupDate || '2026-11-12'} at ${b.pickupTime || '07:00 AM'}`
+                            : `Check-in: ${b.checkInDate} → Check-out: ${b.checkOutDate}`}
+                        </p>
+                      </div>
+
+                      {/* MakeMyTrip Action Buttons: Tax Invoice, QR Voucher, Cancel */}
+                      <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setActiveVoucher(b)}
+                          className="rounded-full bg-[#C25E34] hover:bg-[#A84F2A] px-5 py-2 text-center text-xs font-bold uppercase tracking-wider text-white shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <QrCode className="h-3.5 w-3.5" />
+                          <span>View QR Voucher</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenInvoice(b.bookingReference)}
+                          className="rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-[#C25E34]" />
+                          <span>Download Tax Invoice</span>
+                        </button>
+
+                        {b.status === 'CONFIRMED' && (
+                          <button
+                            onClick={() => handleCancel(b.bookingReference)}
+                            disabled={cancellingRef === b.bookingReference}
+                            className="rounded-full border border-rose-200 text-[#E41B23] hover:bg-rose-50 px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            {cancellingRef === b.bookingReference ? 'Cancelling...' : 'Cancel Booking'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </main>
 

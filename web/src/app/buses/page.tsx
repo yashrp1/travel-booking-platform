@@ -34,7 +34,10 @@ import {
   Check,
   Armchair,
   Bed,
+  UserCheck,
+  Repeat,
 } from 'lucide-react';
+import { getSavedTravelers, saveTraveler, SavedTraveler } from '@/lib/saved-travelers';
 
 interface PassengerDetail {
   seatNo: string;
@@ -51,12 +54,20 @@ export default function BusesPage() {
   const [fromCity, setFromCity] = useState('New Delhi');
   const [toCity, setToCity] = useState('Manali');
   const [travelDate, setTravelDate] = useState('2026-11-29');
+  const [tripType, setTripType] = useState<'ONE_WAY' | 'ROUND_TRIP'>('ONE_WAY');
+  const [returnDate, setReturnDate] = useState('2026-12-03');
+  const [savedTravelersList, setSavedTravelersList] = useState<SavedTraveler[]>([]);
+  const [saveToProfile, setSaveToProfile] = useState(true);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const today = new Date();
     today.setDate(today.getDate() + 1);
     setTravelDate(today.toISOString().split('T')[0]);
+    const ret = new Date();
+    ret.setDate(ret.getDate() + 4);
+    setReturnDate(ret.toISOString().split('T')[0]);
+    setSavedTravelersList(getSavedTravelers());
   }, []);
 
   // Filter States
@@ -191,7 +202,11 @@ export default function BusesPage() {
 
     setBookingLoading(true);
     try {
-      const totalFare = selectedSeats.length * selectedBus.fare;
+      const isRoundTrip = tripType === 'ROUND_TRIP';
+      const singleFare = selectedSeats.length * selectedBus.fare;
+      // 10% round-trip savings on return journey
+      const totalFare = isRoundTrip ? Math.round(singleFare * 1.9) : singleFare;
+
       const res = await apiClient.initiateBusBooking({
         busId: selectedBus.id,
         operatorName: selectedBus.operatorName,
@@ -212,11 +227,32 @@ export default function BusesPage() {
       });
 
       if (res && res.bookingReference) {
+        if (saveToProfile) {
+          passengers.forEach((p) => {
+            if (p.name.trim()) {
+              const parts = p.name.trim().split(' ');
+              saveTraveler({
+                firstName: parts[0] || 'Traveler',
+                lastName: parts.slice(1).join(' ') || 'Guest',
+                age: p.age,
+                gender: p.gender,
+                phone: contactPhone,
+                email: contactEmail,
+              });
+            }
+          });
+          setSavedTravelersList(getSavedTravelers());
+        }
+
         setConfirmedBooking({
           ...res,
+          tripType,
+          returnDate: isRoundTrip ? returnDate : undefined,
+          returnPnr: isRoundTrip ? `RET-${Math.floor(100000 + Math.random() * 900000)}` : undefined,
           passengers,
           contactEmail,
           contactPhone,
+          totalPayable: totalFare,
         });
         setSelectedBus(null);
       }
@@ -296,9 +332,39 @@ export default function BusesPage() {
 
             {/* MAIN SEARCH CARD - COMPLETELY SCROLL-FREE & SPACIOUS */}
             <div className="mt-6 p-4 sm:p-5 rounded-3xl bg-white text-stone-900 shadow-2xl border border-stone-200">
+              {/* Trip Type Selector */}
+              <div className="flex items-center gap-4 mb-4 pb-3 border-b border-stone-100">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs font-black text-stone-800 select-none">
+                  <input
+                    type="radio"
+                    name="busTripType"
+                    checked={tripType === 'ONE_WAY'}
+                    onChange={() => setTripType('ONE_WAY')}
+                    className="accent-[#C25E34]"
+                  />
+                  <span>One Way</span>
+                </label>
+
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs font-black text-stone-800 select-none">
+                  <input
+                    type="radio"
+                    name="busTripType"
+                    checked={tripType === 'ROUND_TRIP'}
+                    onChange={() => setTripType('ROUND_TRIP')}
+                    className="accent-[#C25E34]"
+                  />
+                  <span className="flex items-center gap-1.5">
+                    <span>Round Trip</span>
+                    <span className="bg-emerald-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full">
+                      Save 10% Return
+                    </span>
+                  </span>
+                </label>
+              </div>
+
               <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
                 {/* FROM CITY */}
-                <div className="lg:col-span-4 p-3 rounded-2xl bg-stone-50 border border-stone-200 hover:border-[#C25E34] transition-all relative">
+                <div className={`${tripType === 'ROUND_TRIP' ? 'lg:col-span-3' : 'lg:col-span-4'} p-3 rounded-2xl bg-stone-50 border border-stone-200 hover:border-[#C25E34] transition-all relative`}>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#C25E34]" /> From City
                   </label>
@@ -322,7 +388,7 @@ export default function BusesPage() {
                 </div>
 
                 {/* TO DESTINATION */}
-                <div className="lg:col-span-4 p-3 rounded-2xl bg-stone-50 border border-stone-200 hover:border-[#C25E34] transition-all">
+                <div className={`${tripType === 'ROUND_TRIP' ? 'lg:col-span-3' : 'lg:col-span-4'} p-3 rounded-2xl bg-stone-50 border border-stone-200 hover:border-[#C25E34] transition-all`}>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1 flex items-center gap-1.5">
                     <Navigation className="w-3.5 h-3.5 text-[#C25E34]" /> To Destination
                   </label>
@@ -339,7 +405,7 @@ export default function BusesPage() {
                 {/* JOURNEY DATE */}
                 <div className="lg:col-span-2 p-3 rounded-2xl bg-stone-50 border border-stone-200 hover:border-[#C25E34] transition-all">
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#C25E34]" /> Journey Date
+                    <Calendar className="w-3.5 h-3.5 text-[#C25E34]" /> Departure Date
                   </label>
                   <input
                     type="date"
@@ -349,6 +415,22 @@ export default function BusesPage() {
                     className="w-full bg-transparent font-extrabold text-xs sm:text-sm text-stone-900 focus:outline-none"
                   />
                 </div>
+
+                {/* RETURN DATE (If Round Trip) */}
+                {tripType === 'ROUND_TRIP' && (
+                  <div className="lg:col-span-2 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-300 hover:border-emerald-500 transition-all">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1 flex items-center gap-1.5">
+                      <Repeat className="w-3.5 h-3.5 text-emerald-600" /> Return Date
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={returnDate}
+                      onChange={(e) => setReturnDate(e.target.value)}
+                      className="w-full bg-transparent font-extrabold text-xs sm:text-sm text-emerald-950 focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 {/* SEARCH CTA */}
                 <div className="lg:col-span-2">
@@ -775,14 +857,45 @@ export default function BusesPage() {
               {/* ERP Passenger Details Form (One card per selected seat) */}
               {selectedSeats.length > 0 && (
                 <form onSubmit={handleConfirmBooking} className="space-y-4 pt-4 border-t border-stone-200 dark:border-stone-800">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <h4 className="text-sm font-black text-stone-900 dark:text-white uppercase tracking-wider">
                       Passenger Details ({selectedSeats.length} Berths)
                     </h4>
                     <span className="text-xs text-stone-500 font-semibold">
-                      Required for digital M-Ticket
+                      {tripType === 'ROUND_TRIP' ? 'Valid for Outbound & Return Journeys' : 'Required for digital M-Ticket'}
                     </span>
                   </div>
+
+                  {/* MMT FEATURE: Saved Co-Travelers Quick Autofill */}
+                  {savedTravelersList.length > 0 && (
+                    <div className="p-3 bg-stone-100 dark:bg-stone-800/80 rounded-2xl border border-stone-200 dark:border-stone-700 space-y-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+                        ⚡ 1-Click Autofill from Saved Co-Travelers:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {savedTravelersList.map((st) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => {
+                              const target = passengers.find((p) => !p.name) || passengers[0];
+                              if (target) {
+                                updatePassengerField(target.seatNo, 'name', `${st.firstName} ${st.lastName}`);
+                                if (st.age) updatePassengerField(target.seatNo, 'age', String(st.age));
+                                if (st.gender) updatePassengerField(target.seatNo, 'gender', st.gender);
+                                if (st.phone && !contactPhone) setContactPhone(st.phone);
+                                if (st.email && !contactEmail) setContactEmail(st.email);
+                              }
+                            }}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-xs font-bold text-stone-800 dark:text-stone-200 hover:border-[#C25E34] transition-all cursor-pointer shadow-2xs"
+                          >
+                            <UserCheck className="w-3.5 h-3.5 text-[#C25E34]" />
+                            <span>{st.firstName} {st.lastName}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {passengers.map((p, idx) => (
                     <div
@@ -874,14 +987,34 @@ export default function BusesPage() {
                     </div>
                   </div>
 
+                  {/* MMT FEATURE: Save Co-Travelers Checkbox */}
+                  <div className="pt-2">
+                    <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-stone-700 dark:text-stone-300">
+                      <input
+                        type="checkbox"
+                        checked={saveToProfile}
+                        onChange={(e) => setSaveToProfile(e.target.checked)}
+                        className="accent-[#C25E34] h-4 w-4 rounded"
+                      />
+                      <span>Save these passenger details to my Co-Travelers list for 1-click booking next time</span>
+                    </label>
+                  </div>
+
                   {/* Checkout Footer & Price Breakdown */}
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-stone-200 dark:border-stone-800">
                     <div>
                       <div className="text-xs text-stone-500 font-bold">
                         Berths Selected: <span className="text-[#C25E34]">{selectedSeats.join(', ')}</span>
+                        {tripType === 'ROUND_TRIP' && (
+                          <span className="ml-2 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
+                            Round Trip (10% Off Return)
+                          </span>
+                        )}
                       </div>
                       <div className="text-2xl font-black text-stone-900 dark:text-white">
-                        ₹{selectedSeats.length * selectedBus.fare}{' '}
+                        ₹{tripType === 'ROUND_TRIP'
+                          ? Math.round(selectedSeats.length * selectedBus.fare * 1.9)
+                          : selectedSeats.length * selectedBus.fare}{' '}
                         <span className="text-xs font-normal text-stone-400">+ 5% GST</span>
                       </div>
                     </div>
@@ -967,6 +1100,26 @@ export default function BusesPage() {
                     * Please arrive 15 minutes prior to departure for luggage tagging.
                   </p>
                 </div>
+
+                {/* MMT FEATURE: Round Trip Return Journey Pass */}
+                {confirmedBooking.tripType === 'ROUND_TRIP' && (
+                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800 space-y-1 text-xs">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-emerald-800 dark:text-emerald-300 uppercase text-[10px] tracking-wider flex items-center gap-1">
+                        <Repeat className="w-3 h-3 text-emerald-600" /> Return Journey Pass
+                      </span>
+                      <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">
+                        {confirmedBooking.returnPnr}
+                      </span>
+                    </div>
+                    <div className="text-stone-700 dark:text-stone-300 font-semibold">
+                      {confirmedBooking.toCity} ➔ {confirmedBooking.fromCity} • Return Date: {confirmedBooking.returnDate}
+                    </div>
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                      ✓ 10% Round-Trip discount applied • Same assigned berths ({confirmedBooking.seatNumbers?.join(', ')})
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex justify-between items-center pt-3 border-t border-stone-200 dark:border-stone-700 text-sm">
                   <span className="font-bold text-stone-600 dark:text-stone-300">Total Amount Paid</span>

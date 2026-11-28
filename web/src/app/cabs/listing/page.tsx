@@ -42,6 +42,7 @@ function CabListingContent() {
   const [selectedCabId, setSelectedCabId] = useState<string>('');
   const [selectedCabDetails, setSelectedCabDetails] = useState<any | null>(null);
   const [isBooking, setIsBooking] = useState<boolean>(false);
+  const [showRouteMap, setShowRouteMap] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -209,6 +210,38 @@ function CabListingContent() {
             <span>No surge pricing guarantee</span>
           </div>
           <span className="text-[11px] font-bold text-[#C25E34] bg-white px-2 py-0.5 rounded shadow-xs">4.9★ Driver Rating</span>
+        </div>
+
+        {/* MMT FEATURE: Highway Corridor Route Map Preview */}
+        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
+          <div className="p-3.5 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-[#C25E34]" />
+              <span className="font-bold text-slate-900">Corridor Route Map:</span>
+              <span className="text-slate-600 font-semibold">{fromCity} ➔ {toCity} (~{estimatedDistance} km via National Highway)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowRouteMap(!showRouteMap)}
+              className="text-[#C25E34] hover:text-[#A84F2A] font-bold cursor-pointer transition-colors"
+            >
+              {showRouteMap ? 'Hide Route Map ▲' : 'Show Highway Route Map ▼'}
+            </button>
+          </div>
+          {showRouteMap && (
+            <div className="h-64 w-full border-t border-slate-100 relative bg-slate-50">
+              <iframe
+                title="Cab Highway Route Map"
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                src={`https://www.google.com/maps?q=${encodeURIComponent(`${fromCity} to ${toCity}`)}&output=embed`}
+              />
+            </div>
+          )}
         </div>
 
         {/* Cabs List */}
