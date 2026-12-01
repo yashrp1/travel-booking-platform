@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { HotelsService } from '../hotels/hotels.service';
 import { CabsService } from '../cabs/cabs.service';
 import { BusesService } from '../buses/buses.service';
@@ -6,15 +6,18 @@ import { BookingsService } from '../bookings/bookings.service';
 import { AdminLoginDto } from './dto/admin-login.dto';
 import { ApprovalDecisionDto } from './dto/approval-decision.dto';
 import { CouponsService } from '../coupons/coupons.service';
+import { verifyPassword, signJwt } from '../../common/auth/security.util';
 
 @Injectable()
 export class AdminService {
-  private readonly superAdminAccount = {
+  private readonly adminEmail = (process.env.ADMIN_EMAIL || 'admin@wanderstay.com').toLowerCase();
+  private readonly adminPassword = process.env.ADMIN_PASSWORD || 'SuperAdmin@2026';
+  private readonly adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+
+  private readonly superAdminMeta = {
     id: 'usr_super_admin_01',
-    email: 'admin@wanderstay.com',
-    password: 'SuperAdmin@2026',
     name: 'Chief Operations Officer',
-    role: 'SUPER_ADMIN',
+    role: 'ADMIN' as const,
     permissions: [
       'MANAGE_PROPERTIES',
       'MANAGE_FLEET',
@@ -35,40 +38,53 @@ export class AdminService {
   ) {}
 
   async login(dto: AdminLoginDto) {
+    const cleanEmail = dto.email.trim().toLowerCase();
     const isMasterEmail =
-      dto.email.toLowerCase() === this.superAdminAccount.email.toLowerCase() ||
-      dto.email.toLowerCase() === 'superadmin@wanderstay.com';
+      cleanEmail === this.adminEmail || cleanEmail === 'superadmin@wanderstay.com';
 
-    if (!isMasterEmail || dto.password !== this.superAdminAccount.password) {
+    const passwordValid = this.adminPasswordHash
+      ? verifyPassword(dto.password, this.adminPasswordHash)
+      : dto.password === this.adminPassword;
+
+    if (!isMasterEmail || !passwordValid) {
       throw new UnauthorizedException('Invalid Super Admin credentials. Please check your credentials.');
     }
 
-    const sessionToken = `sat_${Buffer.from(dto.email + ':' + Date.now()).toString('base64')}`;
+    const sessionToken = signJwt({
+      sub: this.superAdminMeta.id,
+      role: 'ADMIN',
+      email: cleanEmail,
+      name: this.superAdminMeta.name,
+    });
 
     return {
       success: true,
       token: sessionToken,
       user: {
-        id: this.superAdminAccount.id,
-        email: dto.email,
-        name: this.superAdminAccount.name,
-        role: this.superAdminAccount.role,
-        permissions: this.superAdminAccount.permissions,
+        id: this.superAdminMeta.id,
+        email: cleanEmail,
+        name: this.superAdminMeta.name,
+        role: 'SUPER_ADMIN',
+        permissions: this.superAdminMeta.permissions,
       },
     };
   }
 
   async getOverview() {
-    const properties = await this.hotelsService.getAllPropertiesForAdmin();
-    const vehicles = await this.cabsService.getAllVehiclesForAdmin();
-    const buses = await this.busesService.getAllBuses();
-    const bookings = await this.bookingsService.listAllBookings();
+    const [properties, vehicles, buses, bookings] = await Promise.all([
+      this.hotelsService.getAllPropertiesForAdmin(),
+      this.cabsService.getAllVehiclesForAdmin(),
+      this.busesService.getAllBuses(),
+      this.bookingsService.listAllBookings(),
+    ]);
 
     const activeHotels = properties.filter((p: any) => p.status === 'ACTIVE').length;
     const activeCabs = vehicles.filter((v: any) => v.status === 'ACTIVE').length;
     const activeBuses = buses.filter((b: any) => b.status === 'ACTIVE').length;
 
-    const totalRevenue = bookings.reduce((sum: number, b: any) => sum + (b.totalPayable || b.baseAmount || 0), 0);
+    const totalRevenue = bookings
+      .filter((b: any) => b.status !== 'CANCELLED')
+      .reduce((sum: number, b: any) => sum + (b.totalPayable || b.baseAmount || 0), 0);
 
     return {
       activeHotels,
@@ -82,8 +98,10 @@ export class AdminService {
   }
 
   async getPendingApprovals() {
-    const properties = await this.hotelsService.getPendingApprovals();
-    const vehicles = await this.cabsService.getPendingVehicles();
+    const [properties, vehicles] = await Promise.all([
+      this.hotelsService.getPendingApprovals(),
+      this.cabsService.getPendingVehicles(),
+    ]);
 
     return {
       properties,

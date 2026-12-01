@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Req, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ReviewsService } from './reviews.service';
 import { SubmitReviewDto } from './dto/submit-review.dto';
+import { OptionalJwtAuthGuard } from '../../common/auth/auth.guard';
 
 @ApiTags('Reviews')
 @Controller('reviews')
@@ -15,8 +16,9 @@ export class ReviewsController {
   }
 
   @Post('submit')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Submit a verified guest review with ratings and comments' })
-  submitReview(@Body() dto: SubmitReviewDto) {
-    return this.reviewsService.submitReview(dto);
+  submitReview(@Req() req: any, @Body() dto: SubmitReviewDto) {
+    return this.reviewsService.submitReview(dto, req.user?.sub);
   }
 }

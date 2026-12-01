@@ -3,9 +3,9 @@ import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 
 export const metadata: Metadata = {
-  title: 'WanderStay – Hotel & Cab Booking | Luxury & Seamless Stays',
+  title: 'WanderStay – Multi-Booking Travel & Stay Platform',
   description:
-    'Book handpicked luxury hotels, boutique resorts, private villas and highway cabs with best price guarantee and instant confirmation.',
+    'Enterprise multi-booking travel platform for luxury hotels, intercity chauffeur cabs, and express buses with instant GST invoicing and live inventory.',
 };
 
 export default function RootLayout({
@@ -14,16 +14,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased dark">
+    <html lang="en" className="h-full antialiased light">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FAF8F5] text-[#1E1B2E] transition-colors duration-300">
+      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] transition-colors duration-200">
         <ThemeProvider>
           {children}
         </ThemeProvider>

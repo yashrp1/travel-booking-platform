@@ -1,8 +1,11 @@
-import { Controller, Post, Get, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { AdminLoginDto } from './dto/admin-login.dto';
 import { ApprovalDecisionDto } from './dto/approval-decision.dto';
+import { JwtAuthGuard, RolesGuard, Roles } from '../../common/auth/auth.guard';
 
+@ApiTags('Admin')
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
@@ -13,6 +16,9 @@ export class AdminController {
   }
 
   @Get('overview')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getOverview() {
     const overview = await this.adminService.getOverview();
     return {
@@ -22,6 +28,9 @@ export class AdminController {
   }
 
   @Get('approvals/pending')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getPendingApprovals() {
     const approvals = await this.adminService.getPendingApprovals();
     return {
@@ -31,11 +40,17 @@ export class AdminController {
   }
 
   @Post('approvals/decision')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async processApprovalDecision(@Body() dto: ApprovalDecisionDto) {
     return this.adminService.processApprovalDecision(dto);
   }
 
   @Get('properties')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getAllProperties() {
     const properties = await this.adminService.getAllProperties();
     return {
@@ -46,6 +61,9 @@ export class AdminController {
   }
 
   @Post('properties/:id/toggle')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async togglePropertyStatus(@Param('id') id: string) {
     const property = await this.adminService.togglePropertyStatus(id);
     return {
@@ -56,6 +74,9 @@ export class AdminController {
   }
 
   @Get('vehicles')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getAllVehicles() {
     const vehicles = await this.adminService.getAllVehicles();
     return {
@@ -66,6 +87,9 @@ export class AdminController {
   }
 
   @Post('vehicles/:id/toggle')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async toggleVehicleStatus(@Param('id') id: string) {
     const vehicle = await this.adminService.toggleVehicleStatus(id);
     return {
@@ -75,8 +99,10 @@ export class AdminController {
     };
   }
 
-  // --- BUS SERVICES MANAGEMENT ---
   @Get('buses')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getAllBuses() {
     const buses = await this.adminService.getAllBuses();
     return {
@@ -87,6 +113,9 @@ export class AdminController {
   }
 
   @Post('buses')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async createBus(@Body() dto: any) {
     const bus = await this.adminService.createBus(dto);
     return {
@@ -97,6 +126,9 @@ export class AdminController {
   }
 
   @Post('buses/:id/toggle')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async toggleBusStatus(@Param('id') id: string) {
     const bus = await this.adminService.toggleBusStatus(id);
     return {
@@ -107,6 +139,9 @@ export class AdminController {
   }
 
   @Delete('buses/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async deleteBus(@Param('id') id: string) {
     const removed = await this.adminService.deleteBus(id);
     return {
@@ -117,6 +152,9 @@ export class AdminController {
   }
 
   @Get('bookings')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getAllBookings() {
     const bookings = await this.adminService.getAllBookings();
     return {
@@ -127,6 +165,9 @@ export class AdminController {
   }
 
   @Get('coupons')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async getAllCoupons() {
     const coupons = await this.adminService.getAllCoupons();
     return {
@@ -137,6 +178,9 @@ export class AdminController {
   }
 
   @Post('coupons')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
   async createCoupon(@Body() dto: any) {
     const coupon = await this.adminService.createCoupon(dto);
     return {

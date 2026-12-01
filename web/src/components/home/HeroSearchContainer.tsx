@@ -5,16 +5,17 @@ import { useRouter } from 'next/navigation';
 import {
   Hotel,
   Car,
+  Bus,
   Calendar,
   User,
   MapPin,
   Clock,
   ArrowRightLeft,
   Search,
-  Sparkles,
-  ShieldCheck,
-  CheckCircle,
+  Navigation,
+  Repeat,
   History,
+  Plane,
 } from 'lucide-react';
 import { Destination } from '@/data/mock-data';
 import CityPickerModal from '@/components/home/CityPickerModal';
@@ -31,8 +32,8 @@ interface RecentSearchItem {
 }
 
 interface HeroSearchContainerProps {
-  activeCategory: 'hotels' | 'cabs';
-  onCategoryChange: (cat: 'hotels' | 'cabs') => void;
+  activeCategory: 'hotels' | 'cabs' | 'buses';
+  onCategoryChange: (cat: 'hotels' | 'cabs' | 'buses') => void;
 }
 
 export default function HeroSearchContainer({
@@ -46,28 +47,31 @@ export default function HeroSearchContainer({
   // Hotel Search State
   const [selectedDestination, setSelectedDestination] = useState<Destination | null>(null);
   const [checkInDate, setCheckInDate] = useState<Date>(
-    () => new Date('2026-11-15T00:00:00.000Z')
+    () => new Date('2026-12-05T00:00:00.000Z')
   );
   const [checkOutDate, setCheckOutDate] = useState<Date>(
-    () => new Date('2026-11-18T00:00:00.000Z')
+    () => new Date('2026-12-08T00:00:00.000Z')
   );
   const [rooms, setRooms] = useState(1);
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
 
   // Cab Search State
-  const [cabTripType, setCabTripType] = useState<
-    'ONE_WAY' | 'ROUND_TRIP' | 'RENTAL' | 'AIRPORT'
-  >('ONE_WAY');
+  const [cabTripType, setCabTripType] = useState<'ONE_WAY' | 'ROUND_TRIP' | 'AIRPORT'>('ONE_WAY');
   const [cabFromCity, setCabFromCity] = useState('New Delhi');
   const [cabToCity, setCabToCity] = useState('Agra');
-  const [cabRentalPackage, setCabRentalPackage] = useState('8 hrs / 80 kms');
   const [cabAirportTerminal, setCabAirportTerminal] = useState('Terminal 3 (T3)');
   const [cabFlightNumber, setCabFlightNumber] = useState('6E 214');
-  const [cabMeetAndGreet, setCabMeetAndGreet] = useState(true);
   const [cabPickupTime, setCabPickupTime] = useState('07:00 AM');
 
-  // Recent Searches State
+  // Bus Search State
+  const [busTripType, setBusTripType] = useState<'ONE_WAY' | 'ROUND_TRIP'>('ONE_WAY');
+  const [busFromCity, setBusFromCity] = useState('New Delhi');
+  const [busToCity, setBusToCity] = useState('Manali');
+  const [busDate, setBusDate] = useState('2026-12-05');
+  const [busReturnDate, setBusReturnDate] = useState('2026-12-08');
+
+  // Recent Searches
   const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>([]);
 
   // Modal Controllers
@@ -76,15 +80,24 @@ export default function HeroSearchContainer({
   const [isGuestsModalOpen, setIsGuestsModalOpen] = useState(false);
 
   useEffect(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const out = new Date();
+    out.setDate(out.getDate() + 4);
+    setCheckInDate(tomorrow);
+    setCheckOutDate(out);
+    setBusDate(tomorrow.toISOString().split('T')[0]);
+    setBusReturnDate(out.toISOString().split('T')[0]);
+
     try {
       const stored = localStorage.getItem('wanderstay_recent_searches');
       if (stored) {
         setRecentSearches(JSON.parse(stored));
       } else {
         setRecentSearches([
-          { destination: 'Goa', checkIn: '2026-11-15', checkOut: '2026-11-18', rooms: 1, adults: 2 },
-          { destination: 'Manali', checkIn: '2026-11-20', checkOut: '2026-11-24', rooms: 1, adults: 2 },
-          { destination: 'Jaipur', checkIn: '2026-11-25', checkOut: '2026-11-28', rooms: 1, adults: 2 },
+          { destination: 'Goa', checkIn: tomorrow.toISOString().split('T')[0], checkOut: out.toISOString().split('T')[0], rooms: 1, adults: 2 },
+          { destination: 'Manali', checkIn: tomorrow.toISOString().split('T')[0], checkOut: out.toISOString().split('T')[0], rooms: 1, adults: 2 },
+          { destination: 'Jaipur', checkIn: tomorrow.toISOString().split('T')[0], checkOut: out.toISOString().split('T')[0], rooms: 1, adults: 2 },
         ]);
       }
     } catch (e) {
@@ -96,7 +109,7 @@ export default function HeroSearchContainer({
     try {
       const item: RecentSearchItem = { destination: dest, checkIn: inD, checkOut: outD, rooms: r, adults: a };
       const filtered = recentSearches.filter((x) => x.destination.toLowerCase() !== dest.toLowerCase());
-      const updated = [item, ...filtered].slice(0, 4);
+      const updated = [item, ...filtered].slice(0, 3);
       setRecentSearches(updated);
       localStorage.setItem('wanderstay_recent_searches', JSON.stringify(updated));
     } catch (e) {
@@ -121,356 +134,530 @@ export default function HeroSearchContainer({
     e.preventDefault();
     let url = `/cabs/listing?tripType=${cabTripType}&from=${encodeURIComponent(
       cabFromCity
-    )}&to=${encodeURIComponent(
-      cabTripType === 'RENTAL' ? cabRentalPackage : cabToCity
-    )}&date=${checkInDate.toISOString().split('T')[0]}&time=${encodeURIComponent(
+    )}&to=${encodeURIComponent(cabToCity)}&date=${checkInDate.toISOString().split('T')[0]}&time=${encodeURIComponent(
       cabPickupTime
     )}`;
 
     if (cabTripType === 'AIRPORT') {
       url += `&terminal=${encodeURIComponent(cabAirportTerminal)}&flight=${encodeURIComponent(
         cabFlightNumber
-      )}&meetAndGreet=${cabMeetAndGreet}`;
+      )}&meetAndGreet=true`;
     }
 
     router.push(url);
   };
 
+  const handleSearchBuses = (e: React.FormEvent) => {
+    e.preventDefault();
+    let url = `/buses?from=${encodeURIComponent(busFromCity)}&to=${encodeURIComponent(
+      busToCity
+    )}&date=${encodeURIComponent(busDate)}&tripType=${busTripType}`;
+    if (busTripType === 'ROUND_TRIP') {
+      url += `&returnDate=${encodeURIComponent(busReturnDate)}`;
+    }
+    router.push(url);
+  };
+
   const swapCabCities = () => {
-    const temp = cabFromCity;
     setCabFromCity(cabToCity);
-    setCabToCity(temp);
+    setCabToCity(cabFromCity);
+  };
+
+  const swapBusCities = () => {
+    setBusFromCity(busToCity);
+    setBusToCity(busFromCity);
   };
 
   return (
     <>
       <div className="relative w-full">
-        {/* Connected Top Tabs sitting directly above the search bar (as in reference mockup) */}
-        <div className="flex items-center gap-1.5 pl-4 -mb-px relative z-20">
-          {/* Tab 1: Hotels & Stays */}
-          <button
-            type="button"
-            onClick={() => onCategoryChange('hotels')}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-t-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer outline-none relative ${
-              activeCategory === 'hotels'
-                ? isDark
-                  ? 'bg-[#181126] text-white border-t border-x border-white/20 shadow-xs'
-                  : 'bg-white text-[#18181B] border-t border-x border-stone-200/80 shadow-2xs after:absolute after:bottom-0 after:inset-x-4 after:h-[2.5px] after:bg-[#C25E34]'
-                : isDark
-                ? 'bg-white/5 hover:bg-white/10 text-stone-400'
-                : 'bg-[#F2ECE4]/90 hover:bg-[#EAE2D8] text-stone-600'
-            }`}
-          >
-            <Hotel
-              className={`h-4.5 w-4.5 ${
-                activeCategory === 'hotels'
-                  ? isDark
-                    ? 'text-[#C084FC]'
-                    : 'text-[#C25E34]'
-                  : 'text-stone-400'
-              }`}
-            />
-            <span>Hotels &amp; Stays</span>
-          </button>
-
-          {/* Tab 2: Cabs */}
-          <button
-            type="button"
-            onClick={() => onCategoryChange('cabs')}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-t-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer outline-none relative ${
-              activeCategory === 'cabs'
-                ? isDark
-                  ? 'bg-[#181126] text-white border-t border-x border-white/20 shadow-xs'
-                  : 'bg-white text-[#18181B] border-t border-x border-stone-200/80 shadow-2xs after:absolute after:bottom-0 after:inset-x-4 after:h-[2.5px] after:bg-[#C25E34]'
-                : isDark
-                ? 'bg-white/5 hover:bg-white/10 text-stone-400'
-                : 'bg-[#F2ECE4]/90 hover:bg-[#EAE2D8] text-stone-600'
-            }`}
-          >
-            <Car
-              className={`h-4.5 w-4.5 ${
-                activeCategory === 'cabs'
-                  ? isDark
-                    ? 'text-[#C084FC]'
-                    : 'text-[#C25E34]'
-                  : 'text-stone-400'
-              }`}
-            />
-            <span>Cabs</span>
-          </button>
-        </div>
-
-        {/* Main Floating Search Card Container (Exact stadium/pill shape matching mockup) */}
-        <div
-          className={`relative z-10 rounded-2xl sm:rounded-full p-2 sm:p-2.5 transition-all shadow-[0_16px_40px_-12px_rgba(0,0,0,0.12)] ${
-            isDark
-              ? 'bg-[#181126] border border-white/20 text-white shadow-2xl'
-              : 'bg-white border border-stone-200/80 text-stone-900'
-          }`}
-        >
-          {activeCategory === 'hotels' ? (
-            /* HOTEL 4-SEGMENT INLINE */
-            <form
-              onSubmit={handleSearchHotels}
-              className="flex min-h-12 flex-col lg:min-h-[56px] lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-1 pl-1 pr-1"
-            >
-              {/* Segment 1: Where are you going? */}
-              <div
-                onClick={() => setIsCityModalOpen(true)}
-                className={`flex items-center gap-3 px-3.5 sm:px-4 py-2 rounded-full cursor-pointer flex-[1.3] transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
+        {/* Connected MMT / Goibibo Style Category Tabs */}
+        <div role="tablist" aria-label="Travel booking services" className="inline-flex items-center gap-1.5 pl-2 -mb-px relative z-20">
+          {[
+            { id: 'hotels', label: 'Hotels & Stays', icon: Hotel },
+            { id: 'cabs', label: 'Cabs', icon: Car },
+            { id: 'buses', label: 'Buses', icon: Bus },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeCategory === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => onCategoryChange(tab.id as any)}
+                className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-t-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer relative ${
+                  active
+                    ? isDark
+                      ? 'bg-[#111827] text-white border-t border-x border-white/15 shadow-xs'
+                      : 'bg-white text-[#0F172A] border-t border-x border-slate-200/90 shadow-2xs after:absolute after:bottom-0 after:inset-x-4 after:h-[2.5px] after:bg-[#C25E34]'
+                    : isDark
+                    ? 'bg-white/10 hover:bg-white/15 text-slate-300'
+                    : 'bg-white/75 hover:bg-white text-slate-600 backdrop-blur-sm'
                 }`}
               >
-                <div
-                  className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${
-                    isDark ? 'bg-white/10 text-purple-300' : 'bg-stone-100 text-stone-700'
+                <Icon aria-hidden="true" className={`h-4 w-4 ${active ? 'text-[#C25E34]' : 'text-slate-400'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Floating MMT-Grade Multi-Booking Search Card */}
+        <search>
+          <div
+            className={`relative z-10 rounded-b-2xl sm:rounded-b-3xl rounded-tr-2xl sm:rounded-tr-3xl p-4 sm:p-5 transition-all shadow-[0_20px_50px_-12px_rgba(15,23,42,0.16)] border ${
+              isDark
+                ? 'bg-[#111827]/95 border-white/15 text-white backdrop-blur-xl'
+                : 'bg-white border-slate-200/90 text-[#0F172A]'
+            }`}
+          >
+            {activeCategory === 'hotels' && (
+              <div className="space-y-3">
+                <form
+                  onSubmit={handleSearchHotels}
+                  className={`flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-0 rounded-2xl border p-1.5 ${
+                    isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50/70 border-slate-200/80'
                   }`}
                 >
-                  <MapPin className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left overflow-hidden min-w-0">
-                  <span className={`block text-xs sm:text-sm font-bold leading-tight truncate ${isDark ? 'text-white' : 'text-stone-900'}`}>
-                    {selectedDestination ? selectedDestination.name : 'Where are you going?'}
-                  </span>
-                  <span
-                    className={`block text-[11px] truncate leading-tight mt-0.5 ${
-                      isDark ? 'text-stone-400' : 'text-stone-500'
+                  {/* Destination */}
+                  <button
+                    type="button"
+                    onClick={() => setIsCityModalOpen(true)}
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-left flex-[1.4] transition-colors cursor-pointer ${
+                      isDark ? 'hover:bg-white/5' : 'hover:bg-white'
                     }`}
                   >
-                    {selectedDestination ? (selectedDestination.popularFor || 'India') : 'City, hotel, or area'}
-                  </span>
-                </div>
-              </div>
+                    <div className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${isDark ? 'bg-white/10 text-[#E07A4F]' : 'bg-orange-50 text-[#C25E34]'}`}>
+                      <MapPin aria-hidden="true" className="h-4.5 w-4.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Where to
+                      </span>
+                      <span className="block text-sm sm:text-base font-extrabold truncate mt-0.5">
+                        {selectedDestination ? selectedDestination.name : 'Goa'}
+                      </span>
+                      <span className="block text-[11px] text-slate-400 truncate">
+                        {selectedDestination ? (selectedDestination.popularFor || 'India') : 'City, property or area'}
+                      </span>
+                    </div>
+                  </button>
 
-              <div className={`hidden lg:block h-8 w-px ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
 
-              {/* Segment 2: Check-in */}
-              <div
-                onClick={() => setIsDateModalOpen(true)}
-                className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-2 rounded-full cursor-pointer shrink-0 transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div className={isDark ? 'text-purple-300' : 'text-stone-600'}>
-                  <Calendar className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left">
-                  <span className="block text-[10px] font-semibold uppercase text-stone-400 leading-tight">
-                    Check-in
-                  </span>
-                  <span className={`block text-xs sm:text-sm font-bold leading-tight mt-0.5 ${isDark ? 'text-white' : 'text-stone-900'}`}>
-                    {checkInDate.getDate()}{' '}
-                    {checkInDate.toLocaleDateString('en-US', { month: 'short' })}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`hidden lg:block h-8 w-px ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
-
-              {/* Segment 3: Check-out */}
-              <div
-                onClick={() => setIsDateModalOpen(true)}
-                className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-2 rounded-full cursor-pointer shrink-0 transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div className={isDark ? 'text-purple-300' : 'text-stone-600'}>
-                  <Calendar className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left">
-                  <span className="block text-[10px] font-semibold uppercase text-stone-400 leading-tight">
-                    Check-out
-                  </span>
-                  <span className={`block text-xs sm:text-sm font-bold leading-tight mt-0.5 ${isDark ? 'text-white' : 'text-stone-900'}`}>
-                    {checkOutDate.getDate()}{' '}
-                    {checkOutDate.toLocaleDateString('en-US', { month: 'short' })}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`hidden lg:block h-8 w-px ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
-
-              {/* Segment 4: Guests & Rooms */}
-              <div
-                onClick={() => setIsGuestsModalOpen(true)}
-                className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-2 rounded-full cursor-pointer shrink-0 transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div className={isDark ? 'text-purple-300' : 'text-stone-600'}>
-                  <User className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left">
-                  <span className="block text-[10px] font-semibold uppercase text-stone-400 leading-tight">
-                    Guests &amp; Rooms
-                  </span>
-                  <span className={`block text-xs sm:text-sm font-bold leading-tight mt-0.5 ${isDark ? 'text-white' : 'text-stone-900'}`}>
-                    {adults} Adults · {rooms} Room
-                  </span>
-                </div>
-              </div>
-
-              {/* Search Button matching the user's reference image */}
-              <button
-                type="submit"
-                className={`flex h-11 sm:h-12 items-center justify-center gap-2 rounded-full px-6 sm:px-7 text-xs sm:text-sm font-bold text-white transition-all cursor-pointer shadow-md shrink-0 hover:scale-[1.02] active:scale-[0.98] ${
-                  isDark
-                    ? 'bg-gradient-to-r from-[#831843] via-[#701A75] to-[#4C1D95] hover:opacity-95'
-                    : 'bg-[#C25E34] hover:bg-[#A84F2A]'
-                }`}
-              >
-                <Search className="h-4.5 w-4.5" />
-                <span>Search</span>
-              </button>
-            </form>
-          ) : (
-            /* CAB 4-SEGMENT INLINE */
-            <form
-              onSubmit={handleSearchCabs}
-              className="flex min-h-12 flex-col lg:min-h-[56px] lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-1 pl-1 pr-1"
-            >
-              {/* Segment 1: Pickup Location */}
-              <div
-                className={`flex items-center gap-3 px-3.5 sm:px-4 py-2 rounded-2xl flex-1 transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div
-                  className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${
-                    isDark ? 'bg-white/10 text-purple-300' : 'bg-stone-100 text-stone-600'
-                  }`}
-                >
-                  <MapPin className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left flex-1 min-w-0">
-                  <span className="block text-[10px] uppercase font-semibold text-stone-400 leading-tight">
-                    From (Pickup Location)
-                  </span>
-                  <input
-                    type="text"
-                    value={cabFromCity}
-                    onChange={(e) => setCabFromCity(e.target.value)}
-                    placeholder="Pickup city"
-                    className={`w-full text-xs sm:text-sm font-bold bg-transparent focus:outline-none ${isDark ? 'text-white' : 'text-stone-900'}`}
-                  />
-                </div>
-              </div>
-
-              <div className={`hidden lg:block h-8 w-px ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
-
-              {/* Segment 2: Drop Location */}
-              <div
-                className={`flex items-center gap-3 px-3.5 sm:px-4 py-2 rounded-2xl flex-1 transition-colors relative ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div
-                  className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${
-                    isDark ? 'bg-white/10 text-purple-300' : 'bg-stone-100 text-stone-600'
-                  }`}
-                >
-                  <MapPin className="h-4.5 w-4.5 text-[#C25E34]" />
-                </div>
-                <div className="text-left flex-1 min-w-0">
-                  <span className="block text-[10px] uppercase font-semibold text-stone-400 leading-tight">
-                    To (Drop Location)
-                  </span>
-                  <input
-                    type="text"
-                    value={cabToCity}
-                    onChange={(e) => setCabToCity(e.target.value)}
-                    placeholder="Drop destination"
-                    className={`w-full text-xs sm:text-sm font-bold bg-transparent focus:outline-none ${isDark ? 'text-white' : 'text-stone-900'}`}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={swapCabCities}
-                  title="Swap Cities"
-                  className="p-1 rounded-full text-stone-400 hover:text-stone-700"
-                >
-                  <ArrowRightLeft className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <div className={`hidden lg:block h-8 w-px ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
-
-              {/* Segment 3: Departure Date */}
-              <div
-                onClick={() => setIsDateModalOpen(true)}
-                className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-2 rounded-2xl cursor-pointer shrink-0 transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div className={isDark ? 'text-purple-300' : 'text-stone-500'}>
-                  <Calendar className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left">
-                  <span className="block text-[10px] uppercase font-semibold text-stone-400 leading-tight">
-                    Departure
-                  </span>
-                  <span className={`block text-xs sm:text-sm font-bold leading-tight mt-0.5 ${isDark ? 'text-white' : 'text-stone-900'}`}>
-                    {checkInDate.getDate()}{' '}
-                    {checkInDate.toLocaleDateString('en-US', { month: 'short' })}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`hidden lg:block h-8 w-px ${isDark ? 'bg-white/10' : 'bg-stone-200'}`} />
-
-              {/* Segment 4: Pickup Time */}
-              <div
-                className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-2 rounded-2xl shrink-0 transition-colors ${
-                  isDark ? 'hover:bg-white/5' : 'hover:bg-stone-50'
-                }`}
-              >
-                <div className={isDark ? 'text-purple-300' : 'text-stone-500'}>
-                  <Clock className="h-4.5 w-4.5" />
-                </div>
-                <div className="text-left">
-                  <span className="block text-[10px] uppercase font-semibold text-stone-400 leading-tight">
-                    Time
-                  </span>
-                  <select
-                    value={cabPickupTime}
-                    onChange={(e) => setCabPickupTime(e.target.value)}
-                    className={`text-xs sm:text-sm font-bold bg-transparent focus:outline-none cursor-pointer ${isDark ? 'text-white' : 'text-stone-900'}`}
+                  {/* Check-in */}
+                  <button
+                    type="button"
+                    onClick={() => setIsDateModalOpen(true)}
+                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-left shrink-0 transition-colors cursor-pointer ${
+                      isDark ? 'hover:bg-white/5' : 'hover:bg-white'
+                    }`}
                   >
-                    {[
-                      '06:00 AM',
-                      '07:00 AM',
-                      '08:00 AM',
-                      '09:00 AM',
-                      '10:30 AM',
-                      '12:00 PM',
-                      '02:00 PM',
-                      '04:30 PM',
-                      '06:00 PM',
-                      '08:00 PM',
-                    ].map((time) => (
-                      <option key={time} value={time} className="text-stone-900 bg-white">
-                        {time}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                    <Calendar aria-hidden="true" className="h-4 w-4 text-[#C25E34] shrink-0" />
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Check-in
+                      </span>
+                      <span className="block text-sm sm:text-base font-extrabold tabular-nums mt-0.5">
+                        {checkInDate.getDate()} {checkInDate.toLocaleDateString('en-US', { month: 'short' })}
+                      </span>
+                      <span className="block text-[11px] text-slate-400">
+                        {checkInDate.toLocaleDateString('en-US', { weekday: 'short' })}
+                      </span>
+                    </div>
+                  </button>
 
-              {/* Search Button */}
-              <button
-                type="submit"
-                className={`flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold text-white transition-all cursor-pointer shadow-md shrink-0 ${
-                  isDark
-                    ? 'bg-gradient-to-r from-[#831843] via-[#701A75] to-[#4C1D95] hover:opacity-95'
-                    : 'bg-[#C25E34] hover:bg-[#A84F2A]'
-                }`}
-              >
-                <Search className="h-4 w-4" />
-                <span>Search Cabs</span>
-              </button>
-            </form>
-          )}
-        </div>
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* Check-out */}
+                  <button
+                    type="button"
+                    onClick={() => setIsDateModalOpen(true)}
+                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-left shrink-0 transition-colors cursor-pointer ${
+                      isDark ? 'hover:bg-white/5' : 'hover:bg-white'
+                    }`}
+                  >
+                    <Calendar aria-hidden="true" className="h-4 w-4 text-[#C25E34] shrink-0" />
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Check-out
+                      </span>
+                      <span className="block text-sm sm:text-base font-extrabold tabular-nums mt-0.5">
+                        {checkOutDate.getDate()} {checkOutDate.toLocaleDateString('en-US', { month: 'short' })}
+                      </span>
+                      <span className="block text-[11px] text-slate-400">
+                        {checkOutDate.toLocaleDateString('en-US', { weekday: 'short' })}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* Guests */}
+                  <button
+                    type="button"
+                    onClick={() => setIsGuestsModalOpen(true)}
+                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-left shrink-0 transition-colors cursor-pointer ${
+                      isDark ? 'hover:bg-white/5' : 'hover:bg-white'
+                    }`}
+                  >
+                    <User aria-hidden="true" className="h-4 w-4 text-[#C25E34] shrink-0" />
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Guests
+                      </span>
+                      <span className="block text-sm sm:text-base font-extrabold tabular-nums mt-0.5">
+                        {adults} Adults · {rooms} Rm
+                      </span>
+                      <span className="block text-[11px] text-slate-400">
+                        {children > 0 ? `${children} Children` : 'Modify rooms'}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Search CTA */}
+                  <div className="p-1">
+                    <button
+                      type="submit"
+                      className="btn-search-gradient w-full lg:w-auto h-12 sm:h-13 rounded-xl px-7 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Search aria-hidden="true" className="h-4 w-4" />
+                      <span>Search</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Recent Searches */}
+                {recentSearches.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs px-1">
+                    <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+                      <History aria-hidden="true" className="h-3.5 w-3.5" /> Recent:
+                    </span>
+                    {recentSearches.map((item, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            `/hotels/listing?destination=${encodeURIComponent(
+                              item.destination
+                            )}&checkIn=${item.checkIn}&checkOut=${item.checkOut}&rooms=${item.rooms}&adults=${item.adults}`
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          isDark
+                            ? 'bg-white/5 border-white/10 text-slate-300 hover:border-white/30'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#C25E34]/50'
+                        }`}
+                      >
+                        {item.destination} · {item.adults} Guests
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeCategory === 'cabs' && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-4 text-xs font-bold px-1">
+                  {[
+                    { id: 'ONE_WAY', label: 'Outstation One-Way' },
+                    { id: 'ROUND_TRIP', label: 'Outstation Round-Trip' },
+                    { id: 'AIRPORT', label: 'Airport Pickup & Meet', icon: Plane },
+                  ].map((mode) => (
+                    <label key={mode.id} className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="radio"
+                        name="heroCabMode"
+                        checked={cabTripType === mode.id}
+                        onChange={() => setCabTripType(mode.id as any)}
+                        className="accent-[#C25E34]"
+                      />
+                      <span>{mode.label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <form
+                  onSubmit={handleSearchCabs}
+                  className={`flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-0 rounded-2xl border p-1.5 ${
+                    isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50/70 border-slate-200/80'
+                  }`}
+                >
+                  {/* From */}
+                  <div className={`flex-1 px-4 py-2.5 rounded-xl relative ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}>
+                    <label htmlFor="hero-cab-from" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      From
+                    </label>
+                    <input
+                      id="hero-cab-from"
+                      type="text"
+                      required
+                      value={cabFromCity}
+                      onChange={(e) => setCabFromCity(e.target.value)}
+                      placeholder="New Delhi"
+                      className="w-full text-sm sm:text-base font-extrabold bg-transparent focus:outline-none mt-0.5"
+                    />
+                    <button
+                      type="button"
+                      onClick={swapCabCities}
+                      aria-label="Swap pickup and drop cities"
+                      className={`hidden lg:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full border shadow-sm items-center justify-center cursor-pointer ${
+                        isDark ? 'bg-[#1E293B] border-white/20 text-white' : 'bg-white border-slate-300 text-slate-600 hover:text-[#C25E34]'
+                      }`}
+                    >
+                      <ArrowRightLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* To */}
+                  <div className={`flex-1 px-4 py-2.5 rounded-xl ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}>
+                    <label htmlFor="hero-cab-to" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      To
+                    </label>
+                    <input
+                      id="hero-cab-to"
+                      type="text"
+                      required
+                      value={cabToCity}
+                      onChange={(e) => setCabToCity(e.target.value)}
+                      placeholder="Agra"
+                      className="w-full text-sm sm:text-base font-extrabold bg-transparent focus:outline-none mt-0.5"
+                    />
+                  </div>
+
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* Pickup Date */}
+                  <button
+                    type="button"
+                    onClick={() => setIsDateModalOpen(true)}
+                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-left shrink-0 cursor-pointer ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}
+                  >
+                    <Calendar aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Pickup Date
+                      </span>
+                      <span className="block text-sm sm:text-base font-extrabold tabular-nums mt-0.5">
+                        {checkInDate.getDate()} {checkInDate.toLocaleDateString('en-US', { month: 'short' })}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* Time */}
+                  <div className={`px-4 py-2.5 rounded-xl shrink-0 ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}>
+                    <label htmlFor="hero-cab-time" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Pickup Time
+                    </label>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <Clock aria-hidden="true" className="h-3.5 w-3.5 text-[#C25E34]" />
+                      <select
+                        id="hero-cab-time"
+                        value={cabPickupTime}
+                        onChange={(e) => setCabPickupTime(e.target.value)}
+                        className="text-sm sm:text-base font-extrabold bg-transparent focus:outline-none cursor-pointer tabular-nums"
+                      >
+                        {[
+                          '06:00 AM',
+                          '07:00 AM',
+                          '08:00 AM',
+                          '09:00 AM',
+                          '10:30 AM',
+                          '12:00 PM',
+                          '02:00 PM',
+                          '04:30 PM',
+                          '06:00 PM',
+                          '08:00 PM',
+                        ].map((time) => (
+                          <option key={time} value={time} className="text-slate-900 bg-white">
+                            {time}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="p-1">
+                    <button
+                      type="submit"
+                      className="btn-search-gradient w-full lg:w-auto h-12 sm:h-13 rounded-xl px-7 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Search aria-hidden="true" className="h-4 w-4" />
+                      <span>Search Cabs</span>
+                    </button>
+                  </div>
+                </form>
+
+                {cabTripType === 'AIRPORT' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className={`px-3.5 py-2 rounded-xl border ${isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                      <label htmlFor="hero-airport-terminal" className="block text-[10px] font-bold uppercase text-slate-400">
+                        Arrival Terminal
+                      </label>
+                      <input
+                        id="hero-airport-terminal"
+                        type="text"
+                        value={cabAirportTerminal}
+                        onChange={(e) => setCabAirportTerminal(e.target.value)}
+                        className="w-full text-xs font-bold bg-transparent focus:outline-none"
+                      />
+                    </div>
+                    <div className={`px-3.5 py-2 rounded-xl border ${isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                      <label htmlFor="hero-flight-no" className="block text-[10px] font-bold uppercase text-slate-400">
+                        Flight Number
+                      </label>
+                      <input
+                        id="hero-flight-no"
+                        type="text"
+                        value={cabFlightNumber}
+                        onChange={(e) => setCabFlightNumber(e.target.value)}
+                        className="w-full text-xs font-bold bg-transparent focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeCategory === 'buses' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-5 text-xs font-bold px-1">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="radio"
+                      name="heroBusTripType"
+                      checked={busTripType === 'ONE_WAY'}
+                      onChange={() => setBusTripType('ONE_WAY')}
+                      className="accent-[#C25E34]"
+                    />
+                    <span>One Way</span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="radio"
+                      name="heroBusTripType"
+                      checked={busTripType === 'ROUND_TRIP'}
+                      onChange={() => setBusTripType('ROUND_TRIP')}
+                      className="accent-[#C25E34]"
+                    />
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>Round Trip</span>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-emerald-600 text-white">
+                        Save 10% Return
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
+                <form
+                  onSubmit={handleSearchBuses}
+                  className={`flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-0 rounded-2xl border p-1.5 ${
+                    isDark ? 'bg-white/5 border-white/10' : 'bg-slate-50/70 border-slate-200/80'
+                  }`}
+                >
+                  {/* From */}
+                  <div className={`flex-1 px-4 py-2.5 rounded-xl relative ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}>
+                    <label htmlFor="hero-bus-from" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      From City
+                    </label>
+                    <input
+                      id="hero-bus-from"
+                      type="text"
+                      required
+                      value={busFromCity}
+                      onChange={(e) => setBusFromCity(e.target.value)}
+                      placeholder="New Delhi"
+                      className="w-full text-sm sm:text-base font-extrabold bg-transparent focus:outline-none mt-0.5"
+                    />
+                    <button
+                      type="button"
+                      onClick={swapBusCities}
+                      aria-label="Swap bus origin and destination"
+                      className={`hidden lg:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full border shadow-sm items-center justify-center cursor-pointer ${
+                        isDark ? 'bg-[#1E293B] border-white/20 text-white' : 'bg-white border-slate-300 text-slate-600 hover:text-[#C25E34]'
+                      }`}
+                    >
+                      <ArrowRightLeft aria-hidden="true" className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* To */}
+                  <div className={`flex-1 px-4 py-2.5 rounded-xl ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}>
+                    <label htmlFor="hero-bus-to" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      To City
+                    </label>
+                    <input
+                      id="hero-bus-to"
+                      type="text"
+                      required
+                      value={busToCity}
+                      onChange={(e) => setBusToCity(e.target.value)}
+                      placeholder="Manali"
+                      className="w-full text-sm sm:text-base font-extrabold bg-transparent focus:outline-none mt-0.5"
+                    />
+                  </div>
+
+                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+
+                  {/* Departure */}
+                  <div className={`px-4 py-2.5 rounded-xl shrink-0 ${isDark ? 'hover:bg-white/5' : 'hover:bg-white'}`}>
+                    <label htmlFor="hero-bus-date" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Departure
+                    </label>
+                    <input
+                      id="hero-bus-date"
+                      type="date"
+                      required
+                      value={busDate}
+                      onChange={(e) => setBusDate(e.target.value)}
+                      className="text-sm font-extrabold bg-transparent focus:outline-none tabular-nums mt-0.5"
+                    />
+                  </div>
+
+                  {/* Return */}
+                  {busTripType === 'ROUND_TRIP' && (
+                    <>
+                      <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+                      <div className="px-4 py-2.5 rounded-xl shrink-0 bg-emerald-50/60 dark:bg-emerald-950/30">
+                        <label htmlFor="hero-bus-return" className="block text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                          <Repeat aria-hidden="true" className="w-3 h-3" /> Return
+                        </label>
+                        <input
+                          id="hero-bus-return"
+                          type="date"
+                          required
+                          value={busReturnDate}
+                          onChange={(e) => setBusReturnDate(e.target.value)}
+                          className="text-sm font-extrabold bg-transparent focus:outline-none tabular-nums text-emerald-950 dark:text-emerald-200 mt-0.5"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div className="p-1">
+                    <button
+                      type="submit"
+                      className="btn-search-gradient w-full lg:w-auto h-12 sm:h-13 rounded-xl px-7 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Search aria-hidden="true" className="h-4 w-4" />
+                      <span>Find Buses</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        </search>
       </div>
 
       {/* Modals */}

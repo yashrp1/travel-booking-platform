@@ -51,20 +51,19 @@ export default function CabFleetShowcase() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
         <div>
           <div
-            className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${isDark ? 'text-purple-400' : 'text-[#C25E34]'
-              }`}
+            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#C25E34]"
           >
             <Sparkles className="h-4 w-4" />
             <span>Outstation Cabs &amp; Airport Transfers</span>
           </div>
           <h2
-            className={`text-2xl sm:text-3xl font-bold tracking-tight mt-1 font-sans ${isDark ? 'text-white' : 'text-[#18181B]'
+            className={`text-2xl sm:text-3xl font-bold tracking-tight mt-1 font-sans ${isDark ? 'text-white' : 'text-[#0F172A]'
               }`}
           >
             Reliable Fleet for Highway &amp; City Travel
           </h2>
           <p
-            className={`text-sm font-normal mt-0.5 ${isDark ? 'text-stone-400' : 'text-stone-600'
+            className={`text-sm font-normal mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'
               }`}
           >
             Guaranteed AC, highway-certified chauffeurs, transparent km rates &amp; zero hidden tolls
@@ -73,10 +72,7 @@ export default function CabFleetShowcase() {
 
         <Link
           href="/cabs/listing"
-          className={`text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1 group ${isDark
-            ? 'text-purple-400 hover:text-purple-300'
-            : 'text-[#C25E34] hover:text-[#A84F2A]'
-            }`}
+          className="text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1 group text-[#C25E34] hover:text-[#A84F2A]"
         >
           <span>View All Cabs</span>
           <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
@@ -89,8 +85,8 @@ export default function CabFleetShowcase() {
             <div
               key={cab.id}
               className={`group flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-300 ${isDark
-                ? 'bg-[#181126] border border-white/10 text-white shadow-lg hover:border-purple-500/40 hover:shadow-purple-950/20'
-                : 'bg-white border border-stone-200/80 text-stone-900 shadow-xs hover:border-[#C25E34]/30 hover:shadow-md'
+                ? 'bg-[#111827] border border-white/10 text-white shadow-lg hover:border-[#C25E34]/50'
+                : 'bg-white border border-slate-200/90 text-[#0F172A] shadow-xs hover:border-[#C25E34]/40 hover:shadow-md'
                 }`}
             >
               <div className="relative h-44 w-full overflow-hidden bg-stone-900">

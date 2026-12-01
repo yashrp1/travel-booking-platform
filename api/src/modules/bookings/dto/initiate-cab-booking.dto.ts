@@ -2,6 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNumber, IsOptional } from 'class-validator';
 
 export class InitiateCabBookingDto {
+  @ApiPropertyOptional({ example: 'cab_sedan_1029' })
+  @IsOptional()
+  @IsString()
+  cabVehicleId?: string;
+
   @ApiProperty({ example: 'sedan' })
   @IsString()
   cabCategoryId: string;

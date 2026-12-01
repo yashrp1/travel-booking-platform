@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { apiClient } from '@/lib/api-client';
 import {
   Headphones,
   Phone,
@@ -43,13 +44,21 @@ export default function SupportPage() {
     },
   ];
 
-  const handleSubmitTicket = (e: React.FormEvent) => {
+  const handleSubmitTicket = async (e: React.FormEvent) => {
     e.preventDefault();
-    const id = `TKT-${Math.floor(100000 + Math.random() * 900000)}`;
-    setTicketCreated(id);
-    setTicketSubject('');
-    setBookingRef('');
-    setTicketMessage('');
+    try {
+      const res = await apiClient.createSupportTicket({
+        subject: ticketSubject,
+        bookingReference: bookingRef || undefined,
+        message: ticketMessage,
+      });
+      setTicketCreated(res.ticketNumber);
+      setTicketSubject('');
+      setBookingRef('');
+      setTicketMessage('');
+    } catch (err: any) {
+      alert(err?.message || 'Could not submit support ticket. Please try again.');
+    }
   };
 
   return (

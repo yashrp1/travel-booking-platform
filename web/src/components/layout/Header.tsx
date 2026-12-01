@@ -2,25 +2,30 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   Hotel,
   Car,
-  Search,
-  Bell,
-  Briefcase,
-  User,
+  Bus,
   LogOut,
   ChevronDown,
-  ShieldCheck,
   Sun,
   Moon,
+  Menu,
+  X,
+  TicketCheck,
+  Tag,
+  Compass,
+  LifeBuoy,
 } from 'lucide-react';
 import AuthModal, { CustomerProfile } from '@/components/auth/AuthModal';
 import { useTheme } from '@/context/ThemeContext';
 
+export type NavTab = 'hotels' | 'cabs' | 'buses' | 'trips' | 'offers';
+
 interface HeaderProps {
-  activeTab: 'hotels' | 'cabs';
-  onTabChange: (tab: 'hotels' | 'cabs') => void;
+  activeTab: NavTab;
+  onTabChange?: (tab: 'hotels' | 'cabs' | 'buses') => void;
 }
 
 const SUPPORTED_CURRENCIES = [
@@ -33,10 +38,12 @@ const SUPPORTED_CURRENCIES = [
 
 export default function Header({ activeTab, onTabChange }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
+  const pathname = usePathname();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user, setUser] = useState<CustomerProfile | null>(null);
   const [selectedCurrency, setSelectedCurrency] = useState(SUPPORTED_CURRENCIES[0]);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const currencyMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -106,28 +113,34 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
   };
 
   const isDark = theme === 'dark';
+  const isHome = pathname === '/';
+
+  const navLinkClass = (isActive: boolean) =>
+    `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+      isActive
+        ? isDark
+          ? 'bg-white/10 text-white font-bold'
+          : 'bg-orange-50/90 text-[#C25E34] font-bold'
+        : isDark
+        ? 'text-slate-300 hover:text-white hover:bg-white/5'
+        : 'text-slate-600 hover:text-[#0F172A] hover:bg-slate-100/70'
+    }`;
 
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
+        className={`sticky top-0 z-40 w-full transition-colors duration-200 border-b backdrop-blur-md ${
           isDark
-            ? 'bg-[#0F0A18]/90 text-white border-b border-white/10 backdrop-blur-md shadow-lg'
-            : 'bg-white/95 text-stone-900 border-b border-stone-200/80 backdrop-blur-md shadow-2xs'
+            ? 'bg-[#0B0F19]/90 text-white border-white/10 shadow-md'
+            : 'bg-white/95 text-[#0F172A] border-slate-200/80 shadow-2xs'
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-18 sm:h-20">
-          {/* 1. Left: Brand Logo matching the user's reference screenshot */}
-          <Link href="/" className="flex items-center gap-2.5 group">
-            {/* Terracotta/Copper Folded Ribbon 'W' Brandmark */}
-            <div
-              className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-xs transition-transform group-hover:scale-105 ${
-                isDark
-                  ? 'bg-gradient-to-tr from-[#9333EA] to-[#C2410C] text-white'
-                  : 'bg-gradient-to-tr from-[#C25E34] to-[#E07A4F] text-white'
-              }`}
-            >
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-16 sm:h-18 gap-4">
+          {/* Brand Logo */}
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#C25E34] to-[#E07A4F] text-white shadow-xs transition-transform group-hover:scale-105">
               <svg
+                aria-hidden="true"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -139,134 +152,116 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                 <path d="M4 8l4 8 4-8 4 8 4-8" />
               </svg>
             </div>
-            <span
-              className={`text-xl sm:text-2xl font-bold tracking-tight font-sans ${
-                isDark ? 'text-white' : 'text-[#18181B]'
-              }`}
-            >
+            <span className={`text-xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-[#0F172A]'}`}>
               WanderStay
             </span>
           </Link>
 
-          {/* 2. Center: Navigation Links (Stays, Cabs, Destinations, Offers) */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold">
-            <button
-              onClick={() => onTabChange('hotels')}
-              className={`transition-colors cursor-pointer ${
-                activeTab === 'hotels'
-                  ? isDark
-                    ? 'text-white font-bold'
-                    : 'text-[#18181B] font-bold'
-                  : isDark
-                  ? 'text-stone-400 hover:text-white'
-                  : 'text-stone-600 hover:text-[#18181B]'
-              }`}
-            >
-              Stays
-            </button>
-
-            <button
-              onClick={() => onTabChange('cabs')}
-              className={`transition-colors cursor-pointer ${
-                activeTab === 'cabs'
-                  ? isDark
-                    ? 'text-white font-bold'
-                    : 'text-[#18181B] font-bold'
-                  : isDark
-                  ? 'text-stone-400 hover:text-white'
-                  : 'text-stone-600 hover:text-[#18181B]'
-              }`}
-            >
-              Cabs
-            </button>
-
-            <Link
-              href="/buses"
-              className={`transition-colors cursor-pointer ${
-                activeTab === ('buses' as any)
-                  ? isDark
-                    ? 'text-white font-bold'
-                    : 'text-[#18181B] font-bold'
-                  : isDark
-                  ? 'text-stone-400 hover:text-white'
-                  : 'text-stone-600 hover:text-[#18181B]'
-              }`}
-            >
-              Buses
-            </Link>
-
-            <Link
-              href="/hotels/listing?destination=Goa"
-              className={`transition-colors ${
-                isDark ? 'text-stone-400 hover:text-white' : 'text-stone-600 hover:text-[#18181B]'
-              }`}
-            >
-              Destinations
-            </Link>
+          {/* Consumer Navigation (Only traveler essentials — MMT / Goibibo pattern) */}
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-1.5">
+            {isHome && onTabChange ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onTabChange('hotels')}
+                  aria-current={activeTab === 'hotels' ? 'page' : undefined}
+                  className={navLinkClass(activeTab === 'hotels')}
+                >
+                  <Hotel aria-hidden="true" className="h-4 w-4" />
+                  <span>Stays</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTabChange('cabs')}
+                  aria-current={activeTab === 'cabs' ? 'page' : undefined}
+                  className={navLinkClass(activeTab === 'cabs')}
+                >
+                  <Car aria-hidden="true" className="h-4 w-4" />
+                  <span>Cabs</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTabChange('buses')}
+                  aria-current={activeTab === 'buses' ? 'page' : undefined}
+                  className={navLinkClass(activeTab === 'buses')}
+                >
+                  <Bus aria-hidden="true" className="h-4 w-4" />
+                  <span>Buses</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/hotels/listing"
+                  aria-current={activeTab === 'hotels' ? 'page' : undefined}
+                  className={navLinkClass(activeTab === 'hotels')}
+                >
+                  <Hotel aria-hidden="true" className="h-4 w-4" />
+                  <span>Stays</span>
+                </Link>
+                <Link
+                  href="/cabs/listing"
+                  aria-current={activeTab === 'cabs' ? 'page' : undefined}
+                  className={navLinkClass(activeTab === 'cabs')}
+                >
+                  <Car aria-hidden="true" className="h-4 w-4" />
+                  <span>Cabs</span>
+                </Link>
+                <Link
+                  href="/buses"
+                  aria-current={activeTab === 'buses' ? 'page' : undefined}
+                  className={navLinkClass(activeTab === 'buses')}
+                >
+                  <Bus aria-hidden="true" className="h-4 w-4" />
+                  <span>Buses</span>
+                </Link>
+              </>
+            )}
 
             <Link
               href="/offers"
-              className={`transition-colors ${
-                isDark ? 'text-stone-400 hover:text-white' : 'text-stone-600 hover:text-[#18181B]'
-              }`}
+              aria-current={activeTab === 'offers' ? 'page' : undefined}
+              className={navLinkClass(activeTab === 'offers')}
             >
-              Offers
+              <Tag aria-hidden="true" className="h-4 w-4" />
+              <span>Offers</span>
+            </Link>
+
+            <Link
+              href="/account/bookings"
+              aria-current={activeTab === 'trips' ? 'page' : undefined}
+              className={navLinkClass(activeTab === 'trips')}
+            >
+              <TicketCheck aria-hidden="true" className="h-4 w-4" />
+              <span>My Trips</span>
             </Link>
           </nav>
 
-          {/* 3. Right: Utility & Action Items (Search, Bell, Currency, Theme Toggle, Sign In) */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            {/* Search Icon Button */}
-            <Link
-              href="/hotels/listing?destination=Goa"
-              title="Search Destinations"
-              className={`p-2 rounded-full transition-colors ${
-                isDark
-                  ? 'text-stone-300 hover:bg-white/10 hover:text-white'
-                  : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900'
-              }`}
-            >
-              <Search className="h-4.5 w-4.5" />
-            </Link>
-
-            {/* Notification Bell with Red Badge */}
-            <div className="relative">
-              <button
-                type="button"
-                title="Notifications"
-                className={`p-2 rounded-full transition-colors cursor-pointer ${
-                  isDark
-                    ? 'text-stone-300 hover:bg-white/10 hover:text-white'
-                    : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900'
-                }`}
-              >
-                <Bell className="h-4.5 w-4.5" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#EF4444]" />
-              </button>
-            </div>
-
+          {/* Right Traveler Utilities */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Currency Selector */}
             <div className="relative hidden sm:block" ref={currencyMenuRef}>
               <button
                 type="button"
+                aria-expanded={isCurrencyDropdownOpen}
                 onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                   isDark
-                    ? 'border-white/15 bg-white/5 text-stone-200 hover:bg-white/10'
-                    : 'border-stone-200/90 bg-white text-stone-700 hover:bg-stone-50 shadow-2xs'
+                    ? 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <span>{selectedCurrency.flag}</span>
+                <span aria-hidden="true">{selectedCurrency.flag}</span>
                 <span>{selectedCurrency.code}</span>
-                <ChevronDown className="h-3 w-3 text-stone-400" />
+                <ChevronDown aria-hidden="true" className="h-3 w-3 text-slate-400" />
               </button>
 
               {isCurrencyDropdownOpen && (
                 <div
-                  className={`absolute right-0 mt-2 w-44 rounded-2xl p-1.5 shadow-xl border z-50 ${
+                  className={`absolute right-0 mt-2 w-48 rounded-2xl p-1.5 shadow-xl border z-50 ${
                     isDark
-                      ? 'bg-[#181126] border-white/15 text-white'
-                      : 'bg-white border-stone-200 text-stone-800'
+                      ? 'bg-[#111827] border-white/15 text-white'
+                      : 'bg-white border-slate-200 text-slate-800'
                   }`}
                 >
                   {SUPPORTED_CURRENCIES.map((cur) => (
@@ -276,84 +271,153 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
                       onClick={() => handleSelectCurrency(cur)}
                       className={`flex items-center justify-between w-full px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                         selectedCurrency.code === cur.code
-                          ? isDark
-                            ? 'bg-purple-950/60 text-purple-300 font-bold'
-                            : 'bg-orange-50 text-[#C25E34] font-bold'
+                          ? 'bg-[#C25E34]/10 text-[#C25E34] font-bold'
                           : isDark
-                          ? 'hover:bg-white/5 text-stone-300'
-                          : 'hover:bg-stone-50 text-stone-700'
+                          ? 'hover:bg-white/5 text-slate-300'
+                          : 'hover:bg-slate-50 text-slate-700'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <span>{cur.flag}</span>
+                        <span aria-hidden="true">{cur.flag}</span>
                         <span>{cur.code}</span>
                       </span>
-                      <span className="text-[11px] text-stone-400">{cur.symbol}</span>
+                      <span className="text-[11px] text-slate-400">{cur.symbol}</span>
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Dark / Light Mode Toggle Button */}
+            {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label="Toggle theme"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               className={`p-2 rounded-full border transition-all cursor-pointer ${
                 isDark
-                  ? 'border-white/15 bg-white/5 text-amber-300 hover:bg-white/10 hover:text-amber-200'
-                  : 'border-stone-200/90 bg-white text-stone-700 hover:bg-stone-100 hover:text-stone-900 shadow-2xs'
+                  ? 'border-white/15 bg-white/5 text-amber-300 hover:bg-white/10'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {isDark ? (
-                <Sun className="h-4.5 w-4.5 transition-transform duration-300" />
-              ) : (
-                <Moon className="h-4.5 w-4.5 transition-transform duration-300" />
-              )}
+              {isDark ? <Sun aria-hidden="true" className="h-4 w-4" /> : <Moon aria-hidden="true" className="h-4 w-4" />}
             </button>
 
-            {/* Sign In / User Profile Button matching screenshot */}
+            {/* Sign In / Account Pill */}
             {user ? (
-              <div className="flex items-center gap-2">
-                <div
-                  className={`flex items-center gap-2 rounded-full pl-1 pr-3 py-1 text-xs font-bold border ${
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/account/bookings"
+                  className={`flex items-center gap-2 rounded-full pl-1 pr-3 py-1 text-xs font-bold border transition-colors ${
                     isDark
-                      ? 'bg-white/10 text-white border-white/20'
-                      : 'bg-stone-100 text-stone-900 border-stone-200'
+                      ? 'bg-white/10 text-white border-white/20 hover:bg-white/15'
+                      : 'bg-slate-100 text-[#0F172A] border-slate-200 hover:bg-slate-200/70'
                   }`}
                 >
-                  <div className="h-6 w-6 rounded-full bg-[#C25E34] text-white flex items-center justify-center text-[10px] font-black">
+                  <div className="h-6 w-6 rounded-full bg-[#C25E34] text-white flex items-center justify-center text-[10px] font-extrabold">
                     {user.name.charAt(0)}
                   </div>
-                  <span>{user.name.split(' ')[0]}</span>
-                </div>
+                  <span className="hidden sm:inline">{user.name.split(' ')[0]}</span>
+                </Link>
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  title="Sign Out"
-                  className="rounded-full p-1 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  aria-label="Sign Out"
+                  className="rounded-full p-1.5 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => setIsAuthOpen(true)}
-                className={`rounded-full px-5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-xs ${
+                className={`rounded-full px-5 py-2 text-xs font-bold transition-all cursor-pointer shadow-xs ${
                   isDark
-                    ? 'bg-white text-[#0F0A18] hover:bg-stone-200 font-bold'
-                    : 'bg-[#18181B] text-white hover:bg-black font-semibold'
+                    ? 'bg-white text-[#0F172A] hover:bg-slate-200'
+                    : 'bg-[#0F172A] text-white hover:bg-slate-800'
                 }`}
               >
                 Sign In
               </button>
             )}
+
+            {/* Mobile Menu Button */}
+            <button
+              type="button"
+              aria-expanded={isMobileMenuOpen}
+              aria-label="Toggle navigation menu"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className={`md:hidden p-2 rounded-full border transition-colors cursor-pointer ${
+                isDark
+                  ? 'border-white/15 bg-white/5 text-white hover:bg-white/10'
+                  : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50'
+              }`}
+            >
+              {isMobileMenuOpen ? <X aria-hidden="true" className="h-4 w-4" /> : <Menu aria-hidden="true" className="h-4 w-4" />}
+            </button>
           </div>
         </div>
+
+        {/* Clean Responsive Mobile Menu Drawer */}
+        {isMobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className={`md:hidden border-t px-4 py-3 space-y-1 text-sm font-semibold ${
+              isDark ? 'bg-[#0B0F19] border-white/10 text-white' : 'bg-white border-slate-200 text-[#0F172A]'
+            }`}
+          >
+            <Link
+              href="/hotels/listing"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <Hotel aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+              <span>Stays &amp; Hotels</span>
+            </Link>
+            <Link
+              href="/cabs/listing"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <Car aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+              <span>Outstation Cabs</span>
+            </Link>
+            <Link
+              href="/buses"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <Bus aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+              <span>Intercity Buses</span>
+            </Link>
+            <Link
+              href="/offers"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <Tag aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+              <span>Deals &amp; Offers</span>
+            </Link>
+            <Link
+              href="/account/bookings"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <TicketCheck aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+              <span>My Trips &amp; Saved Travelers</span>
+            </Link>
+            <Link
+              href="/support"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <LifeBuoy aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+              <span>24x7 Support</span>
+            </Link>
+          </nav>
+        )}
       </header>
 
-      {/* Customer Auth Modal */}
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}

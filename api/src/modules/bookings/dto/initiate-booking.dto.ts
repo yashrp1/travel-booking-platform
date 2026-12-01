@@ -67,4 +67,19 @@ export class InitiateHotelBookingDto {
   @IsOptional()
   @IsNumber()
   walletCoinsRedeemed?: number;
+
+  @ApiPropertyOptional({ example: 'PAY_NOW' })
+  @IsOptional()
+  @IsString()
+  paymentMode?: string;
+
+  @ApiPropertyOptional({ example: 'Free Buffet Breakfast (CP)' })
+  @IsOptional()
+  @IsString()
+  mealPlan?: string;
+
+  @ApiPropertyOptional({ example: 1 })
+  @IsOptional()
+  @IsNumber()
+  numberOfRooms?: number;
 }

@@ -577,24 +577,24 @@ function HotelDetailContent() {
         {/* TAB 5: LOCATION PROXIMITY (MakeMyTrip Feature) */}
         {activeTab === 'location' && (
           <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4 text-xs">
-            <h3 className="text-base font-bold text-slate-900">Location &amp; Nearby Transit Proximity</h3>
+            <h3 className="text-base font-bold text-slate-900">Location &amp; Property Address</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] text-slate-400 block uppercase font-bold">Airport Access</span>
-                <strong className="text-sm font-bold text-slate-900">Dabolim Airport: 28 km</strong>
-                <p className="text-slate-500 text-[11px] mt-0.5">Approx 45 mins via private chauffeur cab</p>
+                <span className="text-[10px] text-slate-400 block uppercase font-bold">City &amp; Neighbourhood</span>
+                <strong className="text-sm font-bold text-slate-900">{hotel.area || hotel.city}, {hotel.city}</strong>
+                <p className="text-slate-500 text-[11px] mt-0.5">{hotel.address || `${hotel.city}, India`}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] text-slate-400 block uppercase font-bold">Railway Terminal</span>
-                <strong className="text-sm font-bold text-slate-900">Madgaon Junction: 38 km</strong>
-                <p className="text-slate-500 text-[11px] mt-0.5">Thivim Railway Station: 24 km</p>
+                <span className="text-[10px] text-slate-400 block uppercase font-bold">Check-in &amp; Transfers</span>
+                <strong className="text-sm font-bold text-slate-900">Chauffeur Pickup Available</strong>
+                <p className="text-slate-500 text-[11px] mt-0.5">Book airport or railway transfers via WanderStay Cabs</p>
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-[10px] text-slate-400 block uppercase font-bold">Beachfront Landmark</span>
-                <strong className="text-sm font-bold text-slate-900">Sinquerim Beach: 400 m</strong>
-                <p className="text-slate-500 text-[11px] mt-0.5">Direct private footpath through resort gardens</p>
+                <span className="text-[10px] text-slate-400 block uppercase font-bold">Key Proximity</span>
+                <strong className="text-sm font-bold text-slate-900">{hotel.distanceFromBeach || 'Prime Location'}</strong>
+                <p className="text-slate-500 text-[11px] mt-0.5">Verified property location in {hotel.city}</p>
               </div>
             </div>
 

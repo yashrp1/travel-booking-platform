@@ -1,4 +1,12 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../common/redis/redis.service';
+import { hashPassword, verifyPassword, signJwt } from '../../common/auth/security.util';
 import { SendOtpDto, VerifyOtpDto, LoginDto, RegisterDto } from './dto/auth.dto';
 
 export interface CustomerUser {
@@ -15,155 +23,271 @@ export interface CustomerUser {
 
 @Injectable()
 export class AuthService {
-  private readonly users = new Map<string, CustomerUser>();
-  private readonly otps = new Map<string, string>();
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redisService: RedisService,
+  ) {}
 
-  constructor() {
-    // Seed default verified test customer
-    this.users.set('+919876543210', {
-      id: 'usr_rahul_sharma',
-      name: 'Rahul Sharma',
-      firstName: 'Rahul',
-      lastName: 'Sharma',
-      phone: '+919876543210',
-      email: 'rahul.sharma@example.com',
-      tier: 'Platinum Member',
-      walletCoins: 1250,
-      token: 'jwt_demo_token_rahul_sharma',
-    });
+  private mapUser(u: any, token?: string): CustomerUser {
+    const fullName = [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || 'Traveler';
+    return {
+      id: u.id,
+      name: fullName,
+      firstName: u.firstName || 'Traveler',
+      lastName: u.lastName || '',
+      phone: u.phoneNumber,
+      email: u.email || '',
+      tier: u.tier || 'Gold Member',
+      walletCoins: u.walletCoins ?? 500,
+      token:
+        token ||
+        signJwt({
+          sub: u.id,
+          role: 'CUSTOMER',
+          email: u.email || undefined,
+          phone: u.phoneNumber,
+          name: fullName,
+        }),
+    };
   }
 
   async sendOtp(dto: SendOtpDto) {
     const cleanPhone = dto.phone.replace(/[^0-9+]/g, '');
-    const otp = '123456'; // Standard development OTP
-    this.otps.set(cleanPhone, otp);
+    if (cleanPhone.length < 10) {
+      throw new BadRequestException('Please enter a valid phone number.');
+    }
+
+    const useTestOtp = !process.env.SMS_GATEWAY_API_KEY || process.env.SMS_GATEWAY_API_KEY.includes('your_');
+    const otp = useTestOtp ? '123456' : String(Math.floor(100000 + Math.random() * 900000));
+    await this.redisService.set(`otp:${cleanPhone}`, otp, 300);
 
     return {
       success: true,
-      message: 'OTP sent successfully to ' + cleanPhone,
-      otp, // Provided for instant developer testing
+      message: `OTP sent successfully to ${cleanPhone}`,
+      ...(useTestOtp ? { otp } : {}),
       expiresIn: 300,
     };
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
     const cleanPhone = dto.phone.replace(/[^0-9+]/g, '');
-    const validOtp = this.otps.get(cleanPhone) || '123456';
+    const storedOtp = await this.redisService.get<string>(`otp:${cleanPhone}`);
+    const allowFallbackDevOtp =
+      !process.env.SMS_GATEWAY_API_KEY || process.env.SMS_GATEWAY_API_KEY.includes('your_');
 
-    if (dto.otp !== validOtp && dto.otp !== '123456') {
-      throw new BadRequestException('Invalid OTP. Use test code 123456');
+    if (dto.otp !== storedOtp && !(allowFallbackDevOtp && dto.otp === '123456')) {
+      throw new BadRequestException('Invalid or expired OTP.');
     }
+    await this.redisService.del(`otp:${cleanPhone}`);
 
-    let user = this.users.get(cleanPhone);
-    const fullName = dto.name?.trim() || user?.name || 'Rahul Sharma';
-    const parts = fullName.split(' ');
-    const firstName = parts[0] || 'Rahul';
-    const lastName = parts.slice(1).join(' ') || 'Sharma';
-    const email = dto.email?.trim() || user?.email || 'rahul.sharma@example.com';
+    const cleanEmail = dto.email ? dto.email.trim().toLowerCase() : null;
+    const parts = (dto.name || 'WanderStay Guest').trim().split(' ');
+    const firstName = parts[0] || 'WanderStay';
+    const lastName = parts.slice(1).join(' ') || null;
+
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { phoneNumber: cleanPhone },
+          ...(cleanEmail ? [{ email: cleanEmail }] : []),
+        ],
+      },
+    });
 
     if (!user) {
-      user = {
-        id: 'usr_' + Date.now().toString(),
-        name: fullName,
-        firstName,
-        lastName,
-        phone: cleanPhone,
-        email,
-        tier: 'Gold Member',
-        walletCoins: 500, // 500 Welcome WanderCoins
-        token: 'jwt_' + Math.random().toString(36).substring(2) + Date.now().toString(),
-      };
-      this.users.set(cleanPhone, user);
+      user = await this.prisma.user.create({
+        data: {
+          phoneNumber: cleanPhone,
+          email: cleanEmail,
+          firstName,
+          lastName,
+          role: 'CUSTOMER',
+          tier: 'Gold Member',
+          walletCoins: 500,
+          isVerified: true,
+        },
+      });
     } else {
-      user.name = fullName;
-      user.firstName = firstName;
-      user.lastName = lastName;
-      if (dto.email) user.email = email;
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          isVerified: true,
+          ...(dto.name ? { firstName, lastName } : {}),
+          ...(cleanEmail && !user.email ? { email: cleanEmail } : {}),
+        },
+      });
     }
 
+    const mapped = this.mapUser(user);
     return {
       success: true,
       message: 'Login successful',
-      token: user.token,
-      user,
+      token: mapped.token,
+      user: mapped,
     };
   }
 
   async login(dto: LoginDto) {
     const cleanEmail = dto.email.trim().toLowerCase();
-    for (const user of this.users.values()) {
-      if (user.email.toLowerCase() === cleanEmail) {
-        return {
-          status: true,
-          success: true,
-          message: 'Login successful',
-          token: user.token,
-          user,
-        };
-      }
+    const user = await this.prisma.user.findUnique({ where: { email: cleanEmail } });
+
+    if (!user || !user.passwordHash || !verifyPassword(dto.password, user.passwordHash)) {
+      throw new UnauthorizedException('Invalid email or password.');
     }
 
-    const name = cleanEmail.split('@')[0];
-    const capitalized = name.charAt(0).toUpperCase() + name.slice(1);
-    const user: CustomerUser = {
-      id: 'usr_' + Date.now(),
-      name: capitalized + ' Traveler',
-      firstName: capitalized,
-      lastName: 'Traveler',
-      phone: '+919876543210',
-      email: cleanEmail,
-      tier: 'Gold Member',
-      walletCoins: 750,
-      token: 'jwt_' + Math.random().toString(36).substring(2) + Date.now().toString(),
-    };
-    this.users.set(user.email, user);
-
+    const mapped = this.mapUser(user);
     return {
       status: true,
       success: true,
       message: 'Login successful',
-      token: user.token,
-      user,
+      token: mapped.token,
+      user: mapped,
     };
   }
 
   async register(dto: RegisterDto) {
     const cleanEmail = dto.email.trim().toLowerCase();
-    const cleanPhone = (dto.phone || '+91' + Math.floor(1000000000 + Math.random() * 9000000000)).replace(/[^0-9+]/g, '');
+    const cleanPhone =
+      (dto.phone || '').replace(/[^0-9+]/g, '') ||
+      `+91${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+
+    const existing = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ email: cleanEmail }, { phoneNumber: cleanPhone }],
+      },
+    });
+    if (existing) {
+      throw new BadRequestException('An account with this email or mobile number already exists.');
+    }
+
     const parts = dto.name.trim().split(' ');
     const firstName = parts[0] || 'Traveler';
-    const lastName = parts.slice(1).join(' ') || '';
+    const lastName = parts.slice(1).join(' ') || null;
 
-    const user: CustomerUser = {
-      id: 'usr_' + Date.now().toString(),
-      name: dto.name.trim(),
-      firstName,
-      lastName,
-      phone: cleanPhone,
-      email: cleanEmail,
-      tier: 'Platinum Member',
-      walletCoins: 1000, // 1000 Welcome WanderCoins for joining!
-      token: 'jwt_' + Math.random().toString(36).substring(2) + Date.now().toString(),
-    };
-    this.users.set(cleanEmail, user);
-    this.users.set(cleanPhone, user);
+    const user = await this.prisma.user.create({
+      data: {
+        phoneNumber: cleanPhone,
+        email: cleanEmail,
+        passwordHash: hashPassword(dto.password),
+        firstName,
+        lastName,
+        role: 'CUSTOMER',
+        tier: 'Platinum Member',
+        walletCoins: 1000,
+        isVerified: true,
+      },
+    });
 
+    const mapped = this.mapUser(user);
     return {
       status: true,
       success: true,
       message: 'Account created successfully',
-      token: user.token,
-      user,
+      token: mapped.token,
+      user: mapped,
     };
   }
 
-  async getProfile(phoneOrId: string) {
-    for (const user of this.users.values()) {
-      if (user.id === phoneOrId || user.phone === phoneOrId || user.email === phoneOrId) {
-        return user;
-      }
+  async getProfile(userIdOrIdentifier: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { id: userIdOrIdentifier },
+          { phoneNumber: userIdOrIdentifier },
+          { email: userIdOrIdentifier.toLowerCase() },
+        ],
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Customer profile not found');
     }
-    // Return default profile
-    return this.users.get('+919876543210');
+
+    return this.mapUser(user);
+  }
+
+  // --- SAVED CO-TRAVELERS ---
+  async getSavedTravelers(userId: string) {
+    return this.prisma.savedTraveler.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async saveTraveler(userId: string, body: any) {
+    const firstName = String(body.firstName || '').trim();
+    const lastName = String(body.lastName || '').trim();
+    if (!firstName) {
+      throw new BadRequestException('First name is required');
+    }
+
+    const existing = await this.prisma.savedTraveler.findFirst({
+      where: {
+        userId,
+        firstName: { equals: firstName, mode: 'insensitive' },
+        lastName: { equals: lastName, mode: 'insensitive' },
+      },
+    });
+
+    if (existing) {
+      return this.prisma.savedTraveler.update({
+        where: { id: existing.id },
+        data: {
+          title: body.title || existing.title,
+          age: body.age ? Number(body.age) : existing.age,
+          gender: body.gender || existing.gender,
+          phone: body.phone || existing.phone,
+          email: body.email || existing.email,
+        },
+      });
+    }
+
+    return this.prisma.savedTraveler.create({
+      data: {
+        userId,
+        title: body.title || null,
+        firstName,
+        lastName,
+        age: body.age ? Number(body.age) : null,
+        gender: body.gender || null,
+        phone: body.phone || null,
+        email: body.email || null,
+      },
+    });
+  }
+
+  async deleteSavedTraveler(userId: string, travelerId: string) {
+    await this.prisma.savedTraveler.deleteMany({
+      where: { id: travelerId, userId },
+    });
+    return { success: true };
+  }
+
+  // --- SUPPORT TICKETS ---
+  async createSupportTicket(body: any, userId?: string) {
+    const subject = String(body.subject || '').trim();
+    const message = String(body.message || '').trim();
+    if (!subject || !message) {
+      throw new BadRequestException('Subject and message are required');
+    }
+
+    const ticketNumber = `TKT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    const ticket = await this.prisma.supportTicket.create({
+      data: {
+        ticketNumber,
+        userId: userId || null,
+        email: body.email || null,
+        subject,
+        bookingReference: body.bookingReference || null,
+        message,
+        status: 'OPEN',
+      },
+    });
+
+    return {
+      success: true,
+      ticketNumber: ticket.ticketNumber,
+      ticket,
+    };
   }
 }

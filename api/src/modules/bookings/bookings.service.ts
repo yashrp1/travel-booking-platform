@@ -1,176 +1,607 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { InitiateHotelBookingDto } from './dto/initiate-booking.dto';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
+import { CouponsService } from '../coupons/coupons.service';
+import { CabsService } from '../cabs/cabs.service';
+import { InitiateHotelBookingDto } from './dto/initiate-booking.dto';
 
 @Injectable()
 export class BookingsService {
-  private readonly bookings = new Map<string, any>();
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redisService: RedisService,
+    private readonly couponsService: CouponsService,
+    private readonly cabsService: CabsService,
+  ) {}
 
-  constructor(private readonly redisService: RedisService) {}
-
-  async initiateHotelBooking(dto: InitiateHotelBookingDto) {
-    // Acquire distributed lock to prevent double-booking race condition during concurrent checkout
-    const lockKey = `lock:room:${dto.roomTypeId}:${dto.checkInDate}`;
-    const acquired = await this.redisService.acquireLock(lockKey, dto.guestEmail, 30000);
-    if (!acquired) {
-      throw new ConflictException('This room is currently being reserved by another guest. Please try another room.');
+  private async ensureUserId(
+    tx: any,
+    params: { userId?: string; name: string; email?: string; phone: string },
+  ): Promise<string> {
+    if (params.userId) {
+      const foundById = await tx.user.findUnique({ where: { id: params.userId } });
+      if (foundById) return foundById.id;
     }
 
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const bookingReference = `MMT-HTL-202611-${randomSuffix}`;
+    const cleanPhone = (params.phone || '').replace(/[^0-9+]/g, '') || `+91${Date.now().toString().slice(-10)}`;
+    const cleanEmail = params.email ? params.email.trim().toLowerCase() : null;
 
-    const discountAmount =
-      dto.couponCode?.toUpperCase() === 'MMTWELCOME' ? 2000 :
-      dto.couponCode?.toUpperCase() === 'LUXURY2000' ? 2000 :
-      dto.couponCode?.toUpperCase() === 'WEEKENDSTAY' ? 1200 : 0;
-
-    const zeroCancellationFee = dto.zeroCancellationInsurance ? 299 : 0;
-    const walletDeduction = dto.walletCoinsRedeemed ? Math.min(500, dto.walletCoinsRedeemed) : 0;
-    const taxesAndFees = Math.round(dto.baseAmount * 0.18);
-    const totalPayable = Math.max(0, dto.baseAmount + taxesAndFees + zeroCancellationFee - discountAmount - walletDeduction);
-
-    const booking = {
-      bookingReference,
-      category: 'HOTEL',
-      status: 'PAYMENT_PENDING',
-      hotelId: dto.hotelId,
-      roomTypeId: dto.roomTypeId,
-      checkInDate: dto.checkInDate,
-      checkOutDate: dto.checkOutDate,
-      leadGuestName: dto.guestName,
-      leadGuestEmail: dto.guestEmail,
-      leadGuestPhone: dto.guestPhone,
-      baseAmount: dto.baseAmount,
-      taxesAndFees,
-      zeroCancellationInsurance: !!dto.zeroCancellationInsurance,
-      zeroCancellationFee,
-      specialRequests: dto.specialRequests || [],
-      gstinDetails: dto.gstinDetails || null,
-      walletCoinsRedeemed: walletDeduction,
-      discountAmount,
-      totalPayable,
-      razorpayOrderId: `order_rzp_${randomSuffix}${Date.now().toString().slice(-4)}`,
-      createdAt: new Date().toISOString(),
-    };
-
-    this.bookings.set(bookingReference, booking);
-
-    return booking;
-  }
-
-  async initiateCabBooking(dto: any) {
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const bookingReference = `MMT-CAB-202611-${randomSuffix}`;
-
-    const discountAmount = dto.couponCode?.toUpperCase() === 'CABRUSH' ? 300 : 0;
-    const gst = Math.round(dto.baseFare * 0.05);
-    const totalPayable = Math.max(0, dto.baseFare + dto.tollTaxes + gst - discountAmount);
-
-    const booking = {
-      bookingReference,
-      category: 'CAB',
-      status: 'CONFIRMED',
-      cabCategoryId: dto.cabCategoryId,
-      tripType: dto.tripType,
-      sourceCity: dto.sourceCity,
-      destinationCity: dto.destinationCity,
-      pickupDate: dto.pickupDate,
-      pickupTime: dto.pickupTime,
-      passengerName: dto.passengerName,
-      passengerEmail: dto.passengerEmail,
-      passengerPhone: dto.passengerPhone,
-      pickupAddress: dto.pickupAddress,
-      dropAddress: dto.dropAddress,
-      baseFare: dto.baseFare,
-      tollTaxes: dto.tollTaxes,
-      gst,
-      discountAmount,
-      totalPayable,
-      assignedDriver: {
-        name: 'Suresh Kumar',
-        phone: '+91 98111 22334',
-        vehicleNumber: 'DL 01 TA 4921',
-        vehicleModel: 'Maruti Suzuki Dzire',
-        rating: 4.9,
+    const existing = await tx.user.findFirst({
+      where: {
+        OR: [
+          { phoneNumber: cleanPhone },
+          ...(cleanEmail ? [{ email: cleanEmail }] : []),
+        ],
       },
-      razorpayOrderId: `order_cab_${randomSuffix}${Date.now().toString().slice(-4)}`,
-      createdAt: new Date().toISOString(),
+    });
+    if (existing) return existing.id;
+
+    const [firstName, ...rest] = (params.name || 'Traveler').trim().split(' ');
+    const created = await tx.user.create({
+      data: {
+        phoneNumber: cleanPhone,
+        email: cleanEmail,
+        firstName: firstName || 'Traveler',
+        lastName: rest.join(' ') || null,
+        role: 'CUSTOMER',
+        isVerified: true,
+      },
+    });
+    return created.id;
+  }
+
+  private mapBookingResponse(b: any) {
+    const base: any = {
+      id: b.id,
+      bookingReference: b.bookingReference,
+      userId: b.userId,
+      category: b.category,
+      status: b.status,
+      paymentMode: b.paymentMode,
+      currency: b.currency,
+      baseAmount: Number(b.baseAmount),
+      taxesAndFees: Number(b.taxesAndFees),
+      discountAmount: Number(b.discountAmount),
+      hasZeroCancellation: b.zeroCancellation,
+      zeroCancellationInsurance: b.zeroCancellation,
+      zeroCancellationFee: Number(b.zeroCancellationFee || 0),
+      walletCoinsRedeemed: b.walletCoinsRedeemed || 0,
+      couponCode: b.couponCode || undefined,
+      gstinDetails: b.gstinDetails || null,
+      totalPayable: Number(b.totalPayable),
+      razorpayOrderId: b.payment?.razorpayOrderId || undefined,
+      razorpayPaymentId: b.payment?.razorpayPaymentId || undefined,
+      createdAt: b.createdAt ? b.createdAt.toISOString() : new Date().toISOString(),
     };
 
-    this.bookings.set(bookingReference, booking);
-
-    return booking;
-  }
-
-  async getBookingByReference(reference: string) {
-    const booking = this.bookings.get(reference);
-    if (!booking) {
-      throw new NotFoundException(`Booking reference ${reference} not found`);
+    if (b.hotelDetails) {
+      Object.assign(base, {
+        hotelId: b.hotelDetails.hotelId,
+        hotelName: b.hotelDetails.hotelName,
+        city: b.hotelDetails.city,
+        partnerId: b.hotelDetails.partnerId,
+        roomTypeId: b.hotelDetails.roomTypeId,
+        roomName: b.hotelDetails.roomName,
+        checkInDate: b.hotelDetails.checkInDate.toISOString().split('T')[0],
+        checkOutDate: b.hotelDetails.checkOutDate.toISOString().split('T')[0],
+        numberOfRooms: b.hotelDetails.numberOfRooms,
+        leadGuestName: b.hotelDetails.leadGuestName,
+        leadGuestEmail: b.hotelDetails.leadGuestEmail,
+        leadGuestPhone: b.hotelDetails.leadGuestPhone,
+        specialRequests: b.hotelDetails.specialRequests
+          ? b.hotelDetails.specialRequests.split(', ')
+          : [],
+      });
     }
-    return booking;
+
+    if (b.cabDetails) {
+      Object.assign(base, {
+        cabVehicleId: b.cabDetails.cabVehicleId,
+        cabName: b.cabDetails.cabName,
+        operatorId: b.cabDetails.operatorId,
+        tripType: b.cabDetails.tripType,
+        sourceCity: b.cabDetails.sourceCity,
+        destinationCity: b.cabDetails.destinationCity,
+        pickupAddress: b.cabDetails.pickupAddress,
+        dropAddress: b.cabDetails.dropAddress,
+        pickupDate: b.cabDetails.pickupDateTime.toISOString().split('T')[0],
+        passengerName: b.cabDetails.passengerName,
+        passengerPhone: b.cabDetails.passengerPhone,
+        passengerEmail: b.cabDetails.passengerEmail,
+        tollTaxes: Number(b.cabDetails.tollTaxes || 0),
+        baseFare: Number(b.baseAmount),
+        gst: Number(b.taxesAndFees),
+        assignedDriver: {
+          name: b.cabDetails.driverName || 'Assigned Chauffeur',
+          phone: b.cabDetails.driverPhone || '',
+          vehicleNumber: b.cabDetails.vehicleNumber || 'Verified Cab',
+          vehicleModel: b.cabDetails.vehicleModel || b.cabDetails.cabName,
+          rating: 4.9,
+        },
+      });
+    }
+
+    if (b.busDetails) {
+      Object.assign(base, {
+        busId: b.busDetails.busId,
+        busOperator: b.busDetails.operatorName,
+        operatorName: b.busDetails.operatorName,
+        partnerId: b.busDetails.partnerId,
+        busType: b.busDetails.busType,
+        fromCity: b.busDetails.fromCity,
+        toCity: b.busDetails.toCity,
+        travelDate: b.busDetails.travelDate,
+        returnDate: b.busDetails.returnDate || undefined,
+        tripType: b.busDetails.tripType,
+        returnPnr: b.busDetails.returnPnr || undefined,
+        departureTime: b.busDetails.departureTime,
+        arrivalTime: b.busDetails.arrivalTime,
+        seatNumbers: Array.isArray(b.busDetails.seatNumbers) ? b.busDetails.seatNumbers : [],
+        boardingPoint: b.busDetails.boardingPoint,
+        droppingPoint: b.busDetails.droppingPoint,
+        passengerName: b.busDetails.passengerName,
+        passengerEmail: b.busDetails.passengerEmail,
+        passengerPhone: b.busDetails.passengerPhone,
+        pnr: b.busDetails.pnr,
+      });
+    }
+
+    return base;
   }
 
-  
-  async initiateBusBooking(dto: any) {
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const bookingReference = `MMT-BUS-202611-${randomSuffix}`;
+  async initiateHotelBooking(dto: InitiateHotelBookingDto, authUserId?: string) {
+    const lockKey = `lock:room:${dto.roomTypeId}:${dto.checkInDate}`;
+    const acquired = await this.redisService.acquireLock(lockKey, dto.guestEmail, 15000);
+    if (!acquired) {
+      throw new ConflictException(
+        'This room is currently being reserved by another guest. Please try again in a few seconds.',
+      );
+    }
 
-    const seatsCount = Array.isArray(dto.seatNumbers) ? dto.seatNumbers.length : 1;
-    const baseAmount = Number(dto.baseAmount) || (1250 * seatsCount);
+    try {
+      const hotel = await this.prisma.hotel.findFirst({
+        where: {
+          OR: [{ id: dto.hotelId }, { slug: dto.hotelId }],
+          isActive: true,
+        },
+        include: { roomTypes: true },
+      });
+      if (!hotel) {
+        throw new NotFoundException(`Active hotel property ${dto.hotelId} not found`);
+      }
+
+      const roomType =
+        hotel.roomTypes.find((r) => r.id === dto.roomTypeId) || hotel.roomTypes[0];
+      if (!roomType) {
+        throw new NotFoundException(`Room category ${dto.roomTypeId} not found`);
+      }
+
+      const inDate = new Date(dto.checkInDate);
+      const outDate = new Date(dto.checkOutDate);
+      if (Number.isNaN(inDate.getTime()) || Number.isNaN(outDate.getTime())) {
+        throw new BadRequestException('Invalid check-in or check-out date');
+      }
+      const nights = Math.max(
+        1,
+        Math.ceil((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24)),
+      );
+      const roomsRequested = Math.max(1, Number(dto.numberOfRooms) || 1);
+
+      const mealLabel = (dto.mealPlan || '').toUpperCase();
+      const mealAddon = mealLabel.includes('MAP') || mealLabel.includes('DINNER')
+        ? 2800
+        : mealLabel.includes('BREAKFAST') || mealLabel.includes('CP')
+        ? 1200
+        : 0;
+
+      const nightlyRate = Number(roomType.basePricePerNight) || Number(hotel.pricePerNight) || 4500;
+      const computedBase = (nightlyRate + mealAddon) * nights * roomsRequested;
+      const baseAmount = computedBase > 0 ? computedBase : Number(dto.baseAmount);
+
+      let discountAmount = 0;
+      if (dto.couponCode) {
+        try {
+          const verified = await this.couponsService.verifyCoupon({
+            code: dto.couponCode,
+            orderAmount: baseAmount,
+            category: 'HOTEL',
+          });
+          discountAmount = verified.discountAmount;
+        } catch {
+          discountAmount = 0;
+        }
+      }
+
+      const zeroCancellationFee = dto.zeroCancellationInsurance ? 299 : 0;
+      const walletDeduction = dto.walletCoinsRedeemed
+        ? Math.min(500, Number(dto.walletCoinsRedeemed))
+        : 0;
+      const taxesAndFees = Math.round(baseAmount * 0.18);
+      const totalPayable = Math.max(
+        0,
+        baseAmount + taxesAndFees + zeroCancellationFee - discountAmount - walletDeduction,
+      );
+
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      const bookingReference = `MMT-HTL-${Date.now().toString().slice(-6)}-${randomSuffix}`;
+      const payMode = dto.paymentMode === 'PAY_AT_HOTEL' ? 'PAY_AT_HOTEL' : 'PAY_NOW';
+      const initialStatus = payMode === 'PAY_AT_HOTEL' ? 'CONFIRMED' : 'PAYMENT_PENDING';
+
+      const created = await this.prisma.$transaction(async (tx) => {
+        // Atomic inventory decrement
+        const dec = await tx.roomType.updateMany({
+          where: {
+            id: roomType.id,
+            availableRooms: { gte: roomsRequested },
+          },
+          data: {
+            availableRooms: { decrement: roomsRequested },
+          },
+        });
+        if (dec.count === 0) {
+          throw new ConflictException(
+            `Not enough rooms available in ${roomType.name}. Please choose another room category.`,
+          );
+        }
+
+        const userId = await this.ensureUserId(tx, {
+          userId: authUserId,
+          name: dto.guestName,
+          email: dto.guestEmail,
+          phone: dto.guestPhone,
+        });
+
+        const orderId = `order_rzp_${Date.now().toString().slice(-6)}${randomSuffix}`;
+
+        return tx.booking.create({
+          data: {
+            bookingReference,
+            userId,
+            category: 'HOTEL',
+            status: initialStatus,
+            paymentMode: payMode,
+            baseAmount,
+            taxesAndFees,
+            discountAmount,
+            zeroCancellation: !!dto.zeroCancellationInsurance,
+            zeroCancellationFee,
+            walletCoinsRedeemed: walletDeduction,
+            couponCode: dto.couponCode ? dto.couponCode.toUpperCase() : null,
+            gstinDetails: dto.gstinDetails || undefined,
+            totalPayable,
+            hotelDetails: {
+              create: {
+                hotelId: hotel.id,
+                hotelName: hotel.name,
+                city: hotel.city,
+                partnerId: hotel.partnerId,
+                roomTypeId: roomType.id,
+                roomName: roomType.name,
+                checkInDate: inDate,
+                checkOutDate: outDate,
+                numberOfRooms: roomsRequested,
+                leadGuestName: dto.guestName,
+                leadGuestEmail: dto.guestEmail,
+                leadGuestPhone: dto.guestPhone,
+                specialRequests: Array.isArray(dto.specialRequests)
+                  ? dto.specialRequests.join(', ')
+                  : null,
+              },
+            },
+            payment: {
+              create: {
+                gateway: 'RAZORPAY',
+                razorpayOrderId: orderId,
+                status: payMode === 'PAY_AT_HOTEL' ? 'CREATED' : 'CREATED',
+                amount: totalPayable,
+                idempotencyKey: `idem_${bookingReference}`,
+              },
+            },
+          },
+          include: {
+            hotelDetails: true,
+            payment: true,
+          },
+        });
+      });
+
+      return this.mapBookingResponse(created);
+    } finally {
+      await this.redisService.releaseLock(lockKey, dto.guestEmail);
+    }
+  }
+
+  async initiateCabBooking(dto: any, authUserId?: string) {
+    // Look up matching active vehicle from PostgreSQL
+    let vehicle: any = null;
+    if (dto.cabVehicleId) {
+      vehicle = await this.prisma.cabVehicle.findUnique({
+        where: { id: dto.cabVehicleId },
+      });
+    }
+    if (!vehicle && dto.cabCategoryId) {
+      vehicle = await this.prisma.cabVehicle.findFirst({
+        where: {
+          status: 'ACTIVE',
+          isActive: true,
+          categoryName: { equals: String(dto.cabCategoryId).toUpperCase() },
+        },
+      });
+    }
+
+    const estimatedDistanceKm = this.cabsService.estimateDistanceKm(
+      dto.sourceCity,
+      dto.destinationCity || '',
+      dto.tripType,
+    );
+
+    const ratePerKm = vehicle ? Number(vehicle.baseFarePerKm) : 13;
+    const baseFare = vehicle
+      ? Math.round(ratePerKm * estimatedDistanceKm)
+      : Math.max(500, Number(dto.baseFare) || 2500);
+    const tollTaxes = vehicle
+      ? Number(vehicle.driverAllowance || 350)
+      : Number(dto.tollTaxes || 350);
+
+    let discountAmount = 0;
+    if (dto.couponCode) {
+      try {
+        const verified = await this.couponsService.verifyCoupon({
+          code: dto.couponCode,
+          orderAmount: baseFare,
+          category: 'CAB',
+        });
+        discountAmount = verified.discountAmount;
+      } catch {
+        discountAmount = 0;
+      }
+    }
+
+    const gst = Math.round(baseFare * 0.05);
+    const totalPayable = Math.max(0, baseFare + tollTaxes + gst - discountAmount);
+
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const bookingReference = `MMT-CAB-${Date.now().toString().slice(-6)}-${randomSuffix}`;
+    const validTripTypes = ['ONE_WAY', 'ROUND_TRIP', 'RENTAL', 'AIRPORT'];
+    const tripType = validTripTypes.includes(String(dto.tripType).toUpperCase())
+      ? (String(dto.tripType).toUpperCase() as any)
+      : 'ONE_WAY';
+
+    const pickupDt = dto.pickupDate ? new Date(dto.pickupDate) : new Date();
+    const safePickupDt = Number.isNaN(pickupDt.getTime()) ? new Date() : pickupDt;
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const userId = await this.ensureUserId(tx, {
+        userId: authUserId,
+        name: dto.passengerName || 'Traveler',
+        email: dto.passengerEmail,
+        phone: dto.passengerPhone || '',
+      });
+
+      const orderId = `order_cab_${Date.now().toString().slice(-6)}${randomSuffix}`;
+
+      return tx.booking.create({
+        data: {
+          bookingReference,
+          userId,
+          category: 'CAB',
+          status: 'PAYMENT_PENDING',
+          paymentMode: 'PAY_NOW',
+          baseAmount: baseFare,
+          taxesAndFees: gst,
+          discountAmount,
+          couponCode: dto.couponCode ? dto.couponCode.toUpperCase() : null,
+          totalPayable,
+          cabDetails: {
+            create: {
+              cabVehicleId: vehicle?.id || null,
+              cabName: vehicle?.name || `${dto.cabCategoryId || 'Sedan'} Chauffeur Cab`,
+              operatorId: vehicle?.operatorId || null,
+              tripType,
+              sourceCity: dto.sourceCity,
+              destinationCity: dto.destinationCity || dto.sourceCity,
+              pickupAddress: dto.pickupAddress || `${dto.sourceCity} Pickup`,
+              dropAddress: dto.dropAddress || `${dto.destinationCity || dto.sourceCity} Drop`,
+              pickupDateTime: safePickupDt,
+              passengerName: dto.passengerName || 'Traveler',
+              passengerPhone: dto.passengerPhone || '+91 00000 00000',
+              passengerEmail: dto.passengerEmail || null,
+              tollTaxes,
+              driverName: vehicle?.driverName || 'Assigned Chauffeur',
+              driverPhone: vehicle?.driverPhone || '',
+              vehicleNumber: vehicle?.registrationNumber || 'Assigned Upon Confirmation',
+              vehicleModel: vehicle?.modelExamples || 'AC Commercial Cab',
+            },
+          },
+          payment: {
+            create: {
+              gateway: 'RAZORPAY',
+              razorpayOrderId: orderId,
+              status: 'CREATED',
+              amount: totalPayable,
+              idempotencyKey: `idem_${bookingReference}`,
+            },
+          },
+        },
+        include: {
+          cabDetails: true,
+          payment: true,
+        },
+      });
+    });
+
+    return this.mapBookingResponse(created);
+  }
+
+  async initiateBusBooking(dto: any, authUserId?: string) {
+    const bus = await this.prisma.bus.findUnique({ where: { id: dto.busId } });
+    if (!bus || bus.status !== 'ACTIVE') {
+      throw new NotFoundException(`Active coach ${dto.busId} not found`);
+    }
+
+    const seatNumbers: string[] = Array.isArray(dto.seatNumbers) && dto.seatNumbers.length > 0
+      ? dto.seatNumbers.map((s: any) => String(s))
+      : [];
+
+    if (seatNumbers.length === 0) {
+      throw new BadRequestException('Please select at least 1 seat/berth.');
+    }
+
+    const travelDate = String(dto.travelDate || new Date().toISOString().split('T')[0]);
+    const isRoundTrip = dto.tripType === 'ROUND_TRIP';
+    const singleLegFare = Number(bus.fare) * seatNumbers.length;
+    const baseAmount = isRoundTrip ? Math.round(singleLegFare * 1.9) : singleLegFare;
     const gst = Math.round(baseAmount * 0.05);
     const totalPayable = baseAmount + gst;
 
-    const booking = {
-      bookingReference,
-      pnr: `WNDR${randomSuffix}BUS`,
-      category: 'BUS',
-      status: 'CONFIRMED',
-      busId: dto.busId,
-      busOperator: dto.operatorName || 'Zingbus Plus Electric & Luxury',
-      busType: dto.busType || 'BharatBenz AC Sleeper (2+1)',
-      fromCity: dto.fromCity || 'New Delhi',
-      toCity: dto.toCity || 'Manali',
-      travelDate: dto.travelDate || '2026-11-25',
-      departureTime: dto.departureTime || '08:30 PM',
-      arrivalTime: dto.arrivalTime || '07:30 AM',
-      seatNumbers: dto.seatNumbers || ['L4'],
-      boardingPoint: dto.boardingPoint || 'Kashmere Gate ISBT',
-      droppingPoint: dto.droppingPoint || 'Private Bus Stand Manali',
-      passengerName: dto.passengerName || dto.leadGuestName || 'Traveler',
-      passengerEmail: dto.passengerEmail || dto.leadGuestEmail || 'traveler@wanderstay.com',
-      passengerPhone: dto.passengerPhone || dto.leadGuestPhone || '+91 98765 43210',
-      baseAmount,
-      gst,
-      totalPayable,
-      razorpayOrderId: `order_rzp_${randomSuffix}${Date.now().toString().slice(-4)}`,
-      createdAt: new Date().toISOString(),
-    };
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const bookingReference = `MMT-BUS-${Date.now().toString().slice(-6)}-${randomSuffix}`;
+    const pnr = `WNDR${randomSuffix}BUS`;
+    const returnPnr = isRoundTrip ? `RET-${randomSuffix}${Date.now().toString().slice(-2)}` : null;
 
-    this.bookings.set(bookingReference, booking);
-    return booking;
+    const created = await this.prisma.$transaction(async (tx) => {
+      // Reserve seats atomically via unique constraint (busId, travelDate, seatNumber)
+      try {
+        await tx.busSeatReservation.createMany({
+          data: seatNumbers.map((seatNo) => ({
+            busId: bus.id,
+            travelDate,
+            seatNumber: seatNo,
+            bookingReference,
+            status: 'BOOKED',
+          })),
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          throw new ConflictException(
+            'One or more selected berths were just booked by another passenger. Please choose different seats.',
+          );
+        }
+        throw err;
+      }
+
+      await tx.bus.updateMany({
+        where: {
+          id: bus.id,
+          availableSeats: { gte: seatNumbers.length },
+        },
+        data: {
+          availableSeats: { decrement: seatNumbers.length },
+        },
+      });
+
+      const userId = await this.ensureUserId(tx, {
+        userId: authUserId,
+        name: dto.passengerName || 'Traveler',
+        email: dto.passengerEmail,
+        phone: dto.passengerPhone || '',
+      });
+
+      const orderId = `order_bus_${Date.now().toString().slice(-6)}${randomSuffix}`;
+
+      return tx.booking.create({
+        data: {
+          bookingReference,
+          userId,
+          category: 'BUS',
+          status: 'PAYMENT_PENDING',
+          paymentMode: 'PAY_NOW',
+          baseAmount,
+          taxesAndFees: gst,
+          discountAmount: isRoundTrip ? Math.round(singleLegFare * 0.1) : 0,
+          totalPayable,
+          busDetails: {
+            create: {
+              busId: bus.id,
+              operatorName: bus.operatorName,
+              partnerId: bus.partnerId || null,
+              busType: bus.busType,
+              fromCity: bus.fromCity,
+              toCity: bus.toCity,
+              travelDate,
+              returnDate: isRoundTrip ? String(dto.returnDate || '') : null,
+              tripType: isRoundTrip ? 'ROUND_TRIP' : 'ONE_WAY',
+              returnPnr,
+              departureTime: bus.departureTime,
+              arrivalTime: bus.arrivalTime,
+              seatNumbers,
+              boardingPoint: dto.boardingPoint || `${bus.fromCity} Main Hub`,
+              droppingPoint: dto.droppingPoint || `${bus.toCity} Central Depot`,
+              passengerName: dto.passengerName || 'Traveler',
+              passengerEmail: dto.passengerEmail || '',
+              passengerPhone: dto.passengerPhone || '',
+              pnr,
+            },
+          },
+          payment: {
+            create: {
+              gateway: 'RAZORPAY',
+              razorpayOrderId: orderId,
+              status: 'CREATED',
+              amount: totalPayable,
+              idempotencyKey: `idem_${bookingReference}`,
+            },
+          },
+        },
+        include: {
+          busDetails: true,
+          payment: true,
+        },
+      });
+    });
+
+    return this.mapBookingResponse(created);
   }
 
-async getBookingInvoice(reference: string) {
+  async getBookingByReference(reference: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { bookingReference: reference },
+      include: {
+        hotelDetails: true,
+        cabDetails: true,
+        busDetails: true,
+        payment: true,
+      },
+    });
+    if (!booking) {
+      throw new NotFoundException(`Booking reference ${reference} not found`);
+    }
+    return this.mapBookingResponse(booking);
+  }
+
+  async getBookingInvoice(reference: string) {
     const booking = await this.getBookingByReference(reference);
     const suffix = reference.replace(/[^0-9]/g, '').slice(-6) || '102938';
 
-    const baseCost = booking.baseAmount || booking.baseFare || 10000;
-    const taxAmt = booking.taxesAndFees || booking.gst || Math.round(baseCost * 0.18);
+    const baseCost = booking.baseAmount || 0;
+    const taxAmt = booking.taxesAndFees || 0;
     const halfTax = Math.round(taxAmt / 2);
+
+    const serviceDescription =
+      booking.category === 'HOTEL'
+        ? 'Hotel & Short-Term Luxury Accommodation Services'
+        : booking.category === 'BUS'
+        ? 'Intercity Express Passenger Coach Transport Services'
+        : 'Passenger Transport by Commercial Chauffeur Driven Cab';
+
+    const sacCode = booking.category === 'HOTEL' ? '996311' : '996412';
+    const taxRateHalf = booking.category === 'HOTEL' ? '9%' : '2.5%';
 
     return {
       invoiceNumber: `INV-2026-${suffix}`,
       invoiceDate: booking.createdAt,
       bookingReference: booking.bookingReference,
       category: booking.category,
-      serviceDescription:
-        booking.category === 'HOTEL'
-          ? 'Hotel & Short-Term Luxury Accommodation Services'
-          : 'Passenger Transport by Commercial Chauffeur Driven Cab',
-      sacCode: booking.category === 'HOTEL' ? '996311' : '996412',
+      serviceDescription,
+      sacCode,
       supplier: {
         legalName: 'WanderStay Travel Technologies Pvt Ltd',
-        brandName: 'WanderStay Edition',
+        brandName: 'WanderStay',
         gstin: '07AAAAW9876P1Z4',
         pan: 'AAAAW9876P',
         cin: 'U63040DL2026PTC398201',
@@ -179,20 +610,21 @@ async getBookingInvoice(reference: string) {
       },
       billedTo: {
         customerName: booking.leadGuestName || booking.passengerName || 'Verified Traveler',
-        customerEmail: booking.leadGuestEmail || booking.passengerEmail || 'traveler@example.com',
-        customerPhone: booking.leadGuestPhone || booking.passengerPhone || '+91 98765 43210',
+        customerEmail: booking.leadGuestEmail || booking.passengerEmail || '',
+        customerPhone: booking.leadGuestPhone || booking.passengerPhone || '',
         companyName: booking.gstinDetails?.companyName || null,
         gstin: booking.gstinDetails?.gstin || null,
         companyAddress: booking.gstinDetails?.companyAddress || null,
       },
       lineItems: [
         {
-          description: booking.hotelName || booking.cabName || `${booking.category} Service`,
-          sacCode: booking.category === 'HOTEL' ? '996311' : '996412',
+          description:
+            booking.hotelName || booking.cabName || booking.busOperator || `${booking.category} Service`,
+          sacCode,
           baseAmount: baseCost,
-          cgstRate: booking.category === 'HOTEL' ? '9%' : '2.5%',
+          cgstRate: taxRateHalf,
           cgstAmount: halfTax,
-          sgstRate: booking.category === 'HOTEL' ? '9%' : '2.5%',
+          sgstRate: taxRateHalf,
           sgstAmount: halfTax,
           insuranceAddon: booking.zeroCancellationFee || 0,
           discount: booking.discountAmount || 0,
@@ -200,31 +632,136 @@ async getBookingInvoice(reference: string) {
           totalPayable: booking.totalPayable,
         },
       ],
-      paymentStatus: 'PAID IN FULL',
-      paymentMode: 'RAZORPAY GATEWAY',
+      summary: {
+        taxableAmount: baseCost,
+        totalTax: taxAmt,
+        netPayable: booking.totalPayable,
+      },
+      paymentStatus:
+        booking.status === 'PAYMENT_PENDING' ? 'PAYMENT PENDING' : 'PAID / CONFIRMED',
+      paymentMode: booking.paymentMode === 'PAY_AT_HOTEL' ? 'PAY AT PROPERTY' : 'RAZORPAY GATEWAY',
       authorizedSignatory: 'WanderStay Finance & Tax Compliance',
     };
   }
 
-  async cancelBooking(reference: string, reason?: string) {
-    const booking = await this.getBookingByReference(reference);
-    booking.status = 'CANCELLED';
-    booking.cancellationReason = reason || 'Customer requested online cancellation';
-    booking.refundAmount = booking.totalPayable;
-    booking.refundStatus = 'PROCESSED_TO_RAZORPAY';
+  async cancelBooking(reference: string, reason?: string, userId?: string, role?: string) {
+    const existing = await this.prisma.booking.findUnique({
+      where: { bookingReference: reference },
+      include: { hotelDetails: true, busDetails: true, payment: true },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Booking reference ${reference} not found`);
+    }
 
-    this.bookings.set(reference, booking);
+    if (userId && role !== 'ADMIN' && existing.userId !== userId) {
+      throw new BadRequestException('You can only cancel your own reservations.');
+    }
+
+    if (existing.status === 'CANCELLED') {
+      return {
+        success: true,
+        bookingReference: reference,
+        status: 'CANCELLED',
+        refundAmount: Number(existing.totalPayable),
+        message: 'Booking was already cancelled.',
+      };
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.booking.update({
+        where: { id: existing.id },
+        data: {
+          status: 'CANCELLED',
+          cancellationReason: reason || 'Customer requested online cancellation',
+        },
+      });
+
+      if (existing.category === 'HOTEL' && existing.hotelDetails) {
+        await tx.roomType.updateMany({
+          where: { id: existing.hotelDetails.roomTypeId },
+          data: {
+            availableRooms: { increment: existing.hotelDetails.numberOfRooms || 1 },
+          },
+        });
+      }
+
+      if (existing.category === 'BUS' && existing.busDetails) {
+        await tx.busSeatReservation.deleteMany({
+          where: { bookingReference: reference },
+        });
+        const count = Array.isArray(existing.busDetails.seatNumbers)
+          ? existing.busDetails.seatNumbers.length
+          : 1;
+        await tx.bus.updateMany({
+          where: { id: existing.busDetails.busId },
+          data: { availableSeats: { increment: count } },
+        });
+      }
+
+      if (existing.payment) {
+        await tx.payment.update({
+          where: { id: existing.payment.id },
+          data: {
+            status: 'REFUNDED',
+            refundAmount: existing.totalPayable,
+          },
+        });
+      }
+    });
 
     return {
       success: true,
       bookingReference: reference,
       status: 'CANCELLED',
-      refundAmount: booking.refundAmount,
-      message: 'Full refund initiated to original payment source.',
+      refundAmount: Number(existing.totalPayable),
+      message: 'Booking cancelled and refund initiated to original payment source.',
     };
   }
 
+  async listUserBookings(userId: string) {
+    const list = await this.prisma.booking.findMany({
+      where: { userId },
+      include: {
+        hotelDetails: true,
+        cabDetails: true,
+        busDetails: true,
+        payment: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return list.map((b) => this.mapBookingResponse(b));
+  }
+
+  async listPartnerBookings(partnerId: string) {
+    const list = await this.prisma.booking.findMany({
+      where: {
+        OR: [
+          { hotelDetails: { partnerId } },
+          { cabDetails: { operatorId: partnerId } },
+          { busDetails: { partnerId } },
+        ],
+      },
+      include: {
+        hotelDetails: true,
+        cabDetails: true,
+        busDetails: true,
+        payment: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return list.map((b) => this.mapBookingResponse(b));
+  }
+
   async listAllBookings() {
-    return Array.from(this.bookings.values());
+    const list = await this.prisma.booking.findMany({
+      include: {
+        hotelDetails: true,
+        cabDetails: true,
+        busDetails: true,
+        payment: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return list.map((b) => this.mapBookingResponse(b));
   }
 }

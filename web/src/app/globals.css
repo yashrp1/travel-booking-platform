@@ -2,38 +2,42 @@
 
 @layer base {
   :root {
-    /* LIGHT MODE (Clean Minimal & Vibrant Discovery — Reference Style 2 & 4) */
-    --bg-canvas: #FAF8F5;
+    color-scheme: light;
+    /* ENTERPRISE LIGHT CANVAS (Slate Neutral + Crisp Surfaces + Copper Brand Accent) */
+    --bg-canvas: #F8FAFC;
     --bg-surface: #FFFFFF;
-    --bg-surface-elevated: #F4EFEB;
-    --border-light: #E8E2D9;
-    --text-primary: #1C1917;
-    --text-secondary: #57534E;
-    --text-muted: #78716C;
-    
-    --brand-accent: #C2410C; /* Warm Terracotta / Copper */
-    --brand-accent-hover: #9A3412;
-    --brand-violet: #7C3AED;
-    --brand-plum: #831843;
-    
+    --bg-surface-elevated: #F1F5F9;
+    --border-light: #E2E8F0;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+
+    --brand-accent: #C25E34;
+    --brand-accent-hover: #A84A24;
+    --brand-navy: #0F172A;
+
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-serif: 'Cormorant Garamond', Georgia, serif;
   }
 
   .dark {
-    /* DARK MODE (Modern Premium Plum & Dark Luxury — Reference Style 1 & 3) */
-    --bg-canvas: #0C0814;
-    --bg-surface: #140D22;
-    --bg-surface-elevated: #1F1433;
+    color-scheme: dark;
+    /* ENTERPRISE DARK MODE (Deep Slate Obsidian + Crisp Borders + Copper/Amber Highlights) */
+    --bg-canvas: #0B0F19;
+    --bg-surface: #111827;
+    --bg-surface-elevated: #1E293B;
     --border-light: rgba(255, 255, 255, 0.12);
-    --text-primary: #FFFFFF;
-    --text-secondary: #E9D5FF;
-    --text-muted: #A855F7;
-    
-    --brand-accent: #A855F7; /* Neon Violet Glow */
-    --brand-accent-hover: #C084FC;
-    --brand-violet: #8B5CF6;
-    --brand-plum: #701A75;
+    --text-primary: #F8FAFC;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
+
+    --brand-accent: #E07A4F;
+    --brand-accent-hover: #C25E34;
+    --brand-navy: #020617;
+  }
+
+  html {
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -42,11 +46,16 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   h1, h2, h3, h4 {
     letter-spacing: -0.025em;
+  }
+
+  :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
   }
 }
 
@@ -55,20 +64,35 @@
   letter-spacing: -0.01em;
 }
 
-/* Custom Scrollbar */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Enterprise subtle grid texture for dark header banners */
+.bg-enterprise-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Subtle Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #A855F7;
+  background: #CBD5E1;
   border-radius: 4px;
 }
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: #C084FC;
+  background: #94A3B8;
 }
 
 /* Smooth micro-animations */
@@ -77,71 +101,51 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.4); }
-  50% { box-shadow: 0 0 35px rgba(236, 72, 153, 0.6); }
-}
-
 .animate-fade-in {
-  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-pulse-glow {
-  animation: pulseGlow 2.5s infinite ease-in-out;
-}
-
-/* Modern Frosted Hero Card (Dark Luxury & Plum) */
+/* Enterprise Card Surfaces */
 .dark .mmt-hero-card {
-  box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.7), 0 0 40px rgba(139, 92, 246, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(20, 13, 34, 0.85);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  color: #FFFFFF;
+  box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(17, 24, 39, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: #F8FAFC;
 }
 
-/* Clean Minimal Card (Light Mode) */
 .light .mmt-hero-card, :root:not(.dark) .mmt-hero-card {
-  box-shadow: 0 20px 50px -10px rgba(28, 25, 23, 0.12), 0 4px 16px -2px rgba(28, 25, 23, 0.05);
-  border: 1px solid #E8E2D9;
+  box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+  border: 1px solid #E2E8F0;
   background: #FFFFFF;
-  color: #1C1917;
+  color: #0F172A;
 }
 
 /* Search tile interactivity */
 .mmt-search-tile {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
   cursor: pointer;
 }
 .dark .mmt-search-tile:hover {
   background-color: rgba(255, 255, 255, 0.05);
 }
 .light .mmt-search-tile:hover, :root:not(.dark) .mmt-search-tile:hover {
-  background-color: #FAF8F5;
+  background-color: #F8FAFC;
 }
 
-/* Dual-Theme Search Gradient Button */
-.dark .btn-search-gradient {
-  background: linear-gradient(135deg, #701A75 0%, #831843 45%, #4C1D95 100%);
-  box-shadow: 0 8px 25px -3px rgba(168, 85, 247, 0.5), 0 0 15px rgba(236, 72, 153, 0.3);
+/* Primary CTA Button */
+.btn-search-gradient {
+  background: linear-gradient(135deg, #C25E34 0%, #D96B38 100%);
+  box-shadow: 0 6px 18px -4px rgba(194, 94, 52, 0.45);
   color: #FFFFFF !important;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  transition: all 0.25s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
-.dark .btn-search-gradient:hover {
-  background: linear-gradient(135deg, #86198F 0%, #9D174D 45%, #581C87 100%);
-  box-shadow: 0 12px 30px 0px rgba(168, 85, 247, 0.7);
+.btn-search-gradient:hover {
+  background: linear-gradient(135deg, #A84A24 0%, #C25E34 100%);
+  box-shadow: 0 10px 24px -4px rgba(194, 94, 52, 0.6);
   transform: translateY(-1px);
 }
-
-.light .btn-search-gradient, :root:not(.dark) .btn-search-gradient {
-  background: linear-gradient(135deg, #C2410C 0%, #EA580C 100%);
-  box-shadow: 0 8px 24px -4px rgba(194, 65, 12, 0.45);
-  color: #FFFFFF !important;
-  transition: all 0.25s ease;
-}
-.light .btn-search-gradient:hover, :root:not(.dark) .btn-search-gradient:hover {
-  background: linear-gradient(135deg, #9A3412 0%, #C2410C 100%);
-  box-shadow: 0 12px 28px -2px rgba(194, 65, 12, 0.65);
-  transform: translateY(-1px);
+.btn-search-gradient:active {
+  transform: translateY(0);
 }

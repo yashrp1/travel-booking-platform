@@ -1,9 +1,16 @@
-import { Injectable, NotFoundException, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { HotelsService } from '../hotels/hotels.service';
 import { CabsService } from '../cabs/cabs.service';
 import { BusesService } from '../buses/buses.service';
 import { BookingsService } from '../bookings/bookings.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { hashPassword, verifyPassword, signJwt } from '../../common/auth/security.util';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdateRatesDto } from './dto/update-rates.dto';
 import { RegisterPartnerDto, LoginPartnerDto } from './dto/partner-auth.dto';
@@ -14,7 +21,6 @@ export interface PartnerAccount {
   contactName: string;
   email: string;
   phone: string;
-  password?: string;
   services: ('HOTELS' | 'CABS' | 'BUSES')[];
   createdAt: string;
 }
@@ -51,7 +57,7 @@ export class PartnerService {
     }
 
     if (!dto.services || dto.services.length === 0) {
-      throw new BadRequestException('Please select at least one travel service you offer (Hotels or Cabs).');
+      throw new BadRequestException('Please select at least one travel service you offer.');
     }
 
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -64,12 +70,18 @@ export class PartnerService {
         contactName: dto.contactName,
         email: dto.email.toLowerCase(),
         phone: dto.phone,
-        password: dto.password,
+        password: hashPassword(dto.password),
         services: dto.services,
       },
     });
 
-    const token = `ptt_${Buffer.from(newPartner.email + ':' + Date.now()).toString('base64')}`;
+    const token = signJwt({
+      sub: newPartner.id,
+      role: 'PARTNER',
+      email: newPartner.email,
+      name: newPartner.businessName,
+    });
+
     return {
       success: true,
       token,
@@ -82,11 +94,25 @@ export class PartnerService {
       where: { email: dto.email.toLowerCase() },
     });
 
-    if (!partner || partner.password !== dto.password) {
+    if (!partner || !verifyPassword(dto.password, partner.password)) {
       throw new UnauthorizedException('Invalid partner email or password. Please try again.');
     }
 
-    const token = `ptt_${Buffer.from(partner.email + ':' + Date.now()).toString('base64')}`;
+    // Upgrade legacy plaintext password hash seamlessly on login
+    if (!partner.password.startsWith('scrypt$')) {
+      await this.prisma.partner.update({
+        where: { id: partner.id },
+        data: { password: hashPassword(dto.password) },
+      });
+    }
+
+    const token = signJwt({
+      sub: partner.id,
+      role: 'PARTNER',
+      email: partner.email,
+      name: partner.businessName,
+    });
+
     return {
       success: true,
       token,
@@ -106,7 +132,7 @@ export class PartnerService {
     return this.mapDbPartner(partner);
   }
 
-  async updateServices(partnerId: string, services: ('HOTELS' | 'CABS')[]) {
+  async updateServices(partnerId: string, services: ('HOTELS' | 'CABS' | 'BUSES')[]) {
     const updated = await this.prisma.partner.update({
       where: { id: partnerId },
       data: { services },
@@ -118,77 +144,54 @@ export class PartnerService {
     };
   }
 
-  // --- PARTNER LISTINGS MANAGEMENT ---
-
   async getProfile(partnerId: string) {
     return this.getPartnerById(partnerId);
   }
 
-  async getPartnerOverview(partnerId?: string) {
-    if (!partnerId) {
-      return {
-        partnerId: 'all',
-        businessName: 'Partner Operations',
-        services: ['HOTELS', 'CABS'],
-        metrics: {
-          totalRevenue: 0,
-          monthlyRevenue: 0,
-          activeListings: 0,
-          pendingReview: 0,
-          totalBookings: 0,
-          averageRating: 4.8,
-          occupancyRatePercent: 75,
-        },
-      };
-    }
+  async getPartnerOverview(partnerId: string) {
     return this.getOverview(partnerId);
   }
 
-  async getProperties(partnerId?: string) {
+  async getProperties(partnerId: string) {
     return this.getPartnerProperties(partnerId);
   }
 
-  async updateRates(id: string, dto: UpdateRatesDto) {
-    return this.hotelsService.updatePropertyRates(id, dto);
+  async updateRates(propertyId: string, dto: UpdateRatesDto, partnerId?: string, role?: string) {
+    const hotel = await this.hotelsService.getHotelById(propertyId);
+    if (role !== 'ADMIN' && partnerId && hotel.partnerId && hotel.partnerId !== partnerId) {
+      throw new ForbiddenException('You can only update rates for your own properties.');
+    }
+    return this.hotelsService.updatePropertyRates(propertyId, dto);
   }
 
-  async createVehicle(payload: any, partnerId?: string) {
-    return this.addVehicle(partnerId || payload.operatorId || 'partner_host', payload);
+  async createVehicle(payload: any, partnerId: string) {
+    return this.addVehicle(partnerId, payload);
   }
 
-  async getVehicles(partnerId?: string) {
+  async getVehicles(partnerId: string) {
     return this.getPartnerVehicles(partnerId);
   }
 
-  async createBus(payload: any, partnerId?: string) {
-    let operatorName = payload.operatorName;
-    if (partnerId) {
-      try {
-        const partner = await this.getPartnerById(partnerId);
-        if (partner && partner.businessName) operatorName = partner.businessName;
-      } catch {}
-    }
+  async createBus(payload: any, partnerId: string) {
+    const partner = await this.getPartnerById(partnerId);
     return this.busesService.createBus({
       ...payload,
-      operatorName: operatorName || payload.operatorName || 'Partner Coach Fleet',
+      partnerId: partner.id,
+      operatorName: payload.operatorName || partner.businessName || 'Partner Coach Fleet',
     });
   }
 
-  async getBuses(partnerId?: string) {
-    return this.busesService.getAllBuses();
+  async getBuses(partnerId: string) {
+    return this.busesService.getBusesByPartner(partnerId);
   }
 
-  async createProperty(dto: CreatePropertyDto, partnerId?: string) {
+  async createProperty(dto: CreatePropertyDto, partnerId: string) {
+    const partner = await this.getPartnerById(partnerId);
     return this.hotelsService.createPartnerProperty({
       ...dto,
-      partnerId: partnerId || 'partner_host',
-      partnerName: 'Verified Partner Host',
+      partnerId: partner.id,
+      partnerName: partner.businessName,
     });
-  }
-
-  async updatePropertyRates(partnerId: string, propertyId: string, dto: UpdateRatesDto) {
-    await this.getPartnerById(partnerId);
-    return this.hotelsService.updatePropertyRates(propertyId, dto);
   }
 
   async addVehicle(partnerId: string, dto: any) {
@@ -212,34 +215,42 @@ export class PartnerService {
 
   async getPartnerBookings(partnerId: string) {
     await this.getPartnerById(partnerId);
-    return [];
+    return this.bookingsService.listPartnerBookings(partnerId);
   }
 
   async getOverview(partnerId: string) {
     const partner = await this.getPartnerById(partnerId);
-    const properties = await this.hotelsService.getPartnerProperties(partnerId);
-    const vehicles = await this.cabsService.getOperatorVehicles(partnerId);
+    const [properties, vehicles, partnerBuses, partnerBookings] = await Promise.all([
+      this.hotelsService.getPartnerProperties(partnerId),
+      this.cabsService.getOperatorVehicles(partnerId),
+      this.busesService.getBusesByPartner(partnerId),
+      this.bookingsService.listPartnerBookings(partnerId),
+    ]);
 
     const activeListings =
       properties.filter((p) => p.status === 'ACTIVE').length +
-      vehicles.filter((v) => v.status === 'ACTIVE').length;
+      vehicles.filter((v) => v.status === 'ACTIVE').length +
+      partnerBuses.filter((b) => b.status === 'ACTIVE').length;
 
     const pendingReview =
       properties.filter((p) => p.status === 'PENDING_APPROVAL').length +
       vehicles.filter((v) => v.status === 'PENDING_APPROVAL').length;
+
+    const nonCancelled = partnerBookings.filter((b: any) => b.status !== 'CANCELLED');
+    const totalRevenue = nonCancelled.reduce((sum: number, b: any) => sum + Number(b.totalPayable || 0), 0);
 
     return {
       partnerId: partner.id,
       businessName: partner.businessName,
       services: partner.services,
       metrics: {
-        totalRevenue: 0,
-        monthlyRevenue: 0,
+        totalRevenue,
+        monthlyRevenue: totalRevenue,
         activeListings,
         pendingReview,
-        totalBookings: 0,
+        totalBookings: nonCancelled.length,
         averageRating: 4.8,
-        occupancyRatePercent: 78,
+        occupancyRatePercent: activeListings > 0 ? 78 : 0,
       },
     };
   }

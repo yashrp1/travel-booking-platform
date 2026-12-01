@@ -71,6 +71,7 @@ function HotelCheckoutContent() {
   const router = useRouter();
 
   const hotelId = searchParams.get('hotelId') || '';
+  const roomIdParam = searchParams.get('roomId') || searchParams.get('roomTypeId') || '';
   const priceParam = Number(searchParams.get('price')) || 4500;
   const mealPlanParam = searchParams.get('mealPlan') || 'Free Buffet Breakfast (CP)';
 
@@ -239,9 +240,9 @@ function HotelCheckoutContent() {
       // 1. Call Backend API to initiate reservation with all MMT features
       const booking = await apiClient.initiateBooking({
         hotelId: hotel.id,
-        roomTypeId: 'room_deluxe_sea',
-        checkInDate: '2026-11-15',
-        checkOutDate: '2026-11-18',
+        roomTypeId: roomIdParam || hotel.rooms?.[0]?.id || 'room_std',
+        checkInDate: '2026-12-05',
+        checkOutDate: '2026-12-08',
         baseAmount: basePrice,
         guestName: `${title} ${firstName} ${lastName}`,
         guestEmail: email,
@@ -257,6 +258,9 @@ function HotelCheckoutContent() {
             }
           : undefined,
         walletCoinsRedeemed: redeemWalletCoins ? WALLET_COINS_DISCOUNT : 0,
+        paymentMode,
+        mealPlan: mealPlanParam,
+        numberOfRooms: 1,
       });
 
       // If user chose Pay at Hotel, bypass Razorpay and confirm immediately (MakeMyTrip Feature)
@@ -343,17 +347,8 @@ function HotelCheckoutContent() {
           )}`
         );
       }
-    } catch {
-      const fallbackRef = `MMT-HTL-${Math.floor(100000 + Math.random() * 900000)}`;
-      router.push(
-        `/hotels/confirmation?ref=${fallbackRef}&hotel=${encodeURIComponent(
-          hotel.name
-        )}&city=${encodeURIComponent(
-          hotel.city
-        )}&amount=${totalPayable}&name=${encodeURIComponent(
-          `${title} ${firstName} ${lastName}`
-        )}`
-      );
+    } catch (err: any) {
+      alert(err?.message || 'Reservation could not be completed. Please verify your details and try again.');
     } finally {
       setIsProcessingPayment(false);
     }

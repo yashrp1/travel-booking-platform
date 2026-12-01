@@ -171,6 +171,7 @@ export default function UnifiedPartnerPortal() {
 
       if (res.partner) {
         localStorage.setItem('wanderstay_partner_profile', JSON.stringify(res.partner));
+        if (res.token) localStorage.setItem('wanderstay_partner_token', res.token);
         setPartner(res.partner);
         setFeedback(`Welcome back, ${res.partner.businessName}!`);
         setTimeout(() => setFeedback(null), 4000);
@@ -194,6 +195,7 @@ export default function UnifiedPartnerPortal() {
       const res = await apiClient.partnerRegister(regData);
       if (res.partner) {
         localStorage.setItem('wanderstay_partner_profile', JSON.stringify(res.partner));
+        if (res.token) localStorage.setItem('wanderstay_partner_token', res.token);
         setPartner(res.partner);
         setFeedback('Registration complete! Welcome to WanderStay Partner Central.');
         setTimeout(() => setFeedback(null), 5000);
@@ -207,6 +209,7 @@ export default function UnifiedPartnerPortal() {
 
   const handleLogout = () => {
     localStorage.removeItem('wanderstay_partner_profile');
+    localStorage.removeItem('wanderstay_partner_token');
     setPartner(null);
   };
 

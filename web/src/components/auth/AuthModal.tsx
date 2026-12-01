@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Phone, CheckCircle2, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { apiClient } from '@/lib/api-client';
 
 export interface CustomerProfile {
   id: string;
@@ -47,7 +48,7 @@ export default function AuthModal({
 
   if (!isOpen) return null;
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length !== 10) {
@@ -56,46 +57,52 @@ export default function AuthModal({
     }
     setError('');
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const res = await apiClient.sendOtp(`+91${cleanPhone}`);
       setOtpStep(true);
-      setOtp('123456'); // Pre-fill test OTP for instantaneous testability
-    }, 400);
+      if (res?.otp) {
+        setOtp(res.otp);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Unable to send OTP. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp !== '123456' && otp.length !== 6) {
-      setError('Invalid OTP. Use demo OTP: 123456');
+    if (!otp || otp.trim().length < 6) {
+      setError('Please enter the 6-digit OTP.');
       return;
     }
+    setError('');
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
       const clean = phone.replace(/\D/g, '');
-      const parts = fullName.trim().split(' ');
-      const fName = parts[0] || 'Rahul';
-      const lName = parts.slice(1).join(' ') || 'Sharma';
+      const res = await apiClient.verifyOtp({
+        phone: `+91${clean}`,
+        otp: otp.trim(),
+        name: fullName.trim() || undefined,
+        email: email.trim() || undefined,
+      });
 
-      const profile: CustomerProfile = {
-        id: 'usr_' + Date.now(),
-        name: fullName.trim() || 'Rahul Sharma',
-        firstName: fName,
-        lastName: lName,
-        phone: '+91 ' + (clean || '9876543210'),
-        email: email.trim() || 'rahul.sharma@example.com',
-        tier: 'Platinum Member',
-        walletCoins: 1250,
-      };
-
+      const userProfile: CustomerProfile = res.user;
       if (typeof window !== 'undefined') {
-        localStorage.setItem('wanderstay_customer_profile', JSON.stringify(profile));
+        localStorage.setItem('wanderstay_customer_profile', JSON.stringify(userProfile));
+        if (res.token) {
+          localStorage.setItem('wanderstay_customer_token', res.token);
+        }
         window.dispatchEvent(new Event('wanderstay_auth_changed'));
       }
 
-      onSuccess(profile);
+      onSuccess(userProfile);
       onClose();
-    }, 400);
+    } catch (err: any) {
+      setError(err.message || 'Invalid OTP. Please verify and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

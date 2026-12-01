@@ -6,6 +6,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { Star, Camera, CheckCircle, ShieldCheck, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { apiClient } from '@/lib/api-client';
 
 function ReviewFormContent() {
   const searchParams = useSearchParams();
@@ -40,31 +41,21 @@ function ReviewFormContent() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('http://localhost:4000/api/v1/reviews/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hotelId,
-          bookingReference,
-          authorName,
-          rating,
-          cleanlinessRating,
-          serviceRating,
-          locationRating,
-          travellerType,
-          title: title || 'A truly delightful stay experience!',
-          comment: comment || 'Clean, comfortable and well managed. Would love to visit again.',
-        }),
+      await apiClient.submitReview({
+        hotelId,
+        bookingReference,
+        authorName,
+        rating,
+        cleanlinessRating,
+        serviceRating,
+        locationRating,
+        travellerType,
+        title: title || 'A truly delightful stay experience!',
+        comment: comment || 'Clean, comfortable and well managed. Would love to visit again.',
       });
-
-      if (response.ok) {
-        setSubmitted(true);
-      } else {
-        // Fallback simulation for offline testing
-        setSubmitted(true);
-      }
-    } catch {
       setSubmitted(true);
+    } catch (err: any) {
+      alert(err?.message || 'Unable to submit review right now. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

@@ -53,7 +53,7 @@ export default function PopularDestinationsSection() {
         <Link
           href="/hotels/listing?destination=Goa"
           className={`flex items-center gap-1 text-xs font-semibold hover:underline ${
-            isDark ? 'text-purple-300' : 'text-stone-700 hover:text-stone-900'
+            isDark ? 'text-[#E07A4F]' : 'text-[#C25E34] hover:text-[#A84A24]'
           }`}
         >
           <span>Explore All</span>

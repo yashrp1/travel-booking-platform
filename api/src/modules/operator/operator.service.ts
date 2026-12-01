@@ -19,8 +19,11 @@ export class OperatorService {
   }
 
   async getOperatorTrips(operatorId?: string) {
+    if (operatorId) {
+      const bookings = await this.bookingsService.listPartnerBookings(operatorId);
+      return bookings.filter((b: any) => b.category === 'CAB');
+    }
     const allBookings = await this.bookingsService.listAllBookings();
-    const cabBookings = allBookings.filter((b) => b.category === 'CAB');
-    return cabBookings;
+    return allBookings.filter((b: any) => b.category === 'CAB');
   }
 }

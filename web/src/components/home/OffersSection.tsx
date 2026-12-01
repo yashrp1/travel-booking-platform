@@ -58,23 +58,21 @@ export default function OffersSection() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div
-            className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
-              isDark ? 'text-purple-400' : 'text-[#C25E34]'
-            }`}
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C25E34]"
           >
             <Sparkles className="h-4 w-4" />
             <span>Exclusive Travel Deals &amp; Discounts</span>
           </div>
           <h2
             className={`text-2xl font-bold tracking-tight mt-1 font-sans ${
-              isDark ? 'text-white' : 'text-[#18181B]'
+              isDark ? 'text-white' : 'text-[#0F172A]'
             }`}
           >
             Offers &amp; Promo Codes
           </h2>
           <p
             className={`text-sm font-normal mt-0.5 ${
-              isDark ? 'text-stone-400' : 'text-stone-600'
+              isDark ? 'text-slate-400' : 'text-slate-600'
             }`}
           >
             Apply authenticated coupon codes at checkout for instant cashbacks and savings
@@ -91,12 +89,12 @@ export default function OffersSection() {
             <button
               key={tab.id}
               onClick={() => setFilter(tab.id as any)}
-              className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all shrink-0 cursor-pointer ${
+              className={`rounded-lg px-4 py-1.5 text-xs font-bold transition-all shrink-0 cursor-pointer ${
                 filter === tab.id
                   ? 'bg-[#C25E34] text-white shadow-xs'
                   : isDark
-                  ? 'bg-white/5 text-stone-300 hover:bg-white/10'
-                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  ? 'bg-white/5 text-slate-300 hover:bg-white/10'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
               {tab.label}
@@ -112,8 +110,8 @@ export default function OffersSection() {
               key={offer.id || offer.code}
               className={`flex flex-col justify-between p-6 rounded-2xl border transition-all duration-300 ${
                 isDark
-                  ? 'bg-[#181126] border-white/10 text-white hover:border-purple-500/40'
-                  : 'bg-white border-stone-200 text-stone-900 hover:border-[#C25E34]/30 hover:shadow-md'
+                  ? 'bg-[#111827] border-white/10 text-white hover:border-[#C25E34]/50'
+                  : 'bg-white border-slate-200 text-[#0F172A] hover:border-[#C25E34]/40 hover:shadow-md'
               }`}
             >
               <div>

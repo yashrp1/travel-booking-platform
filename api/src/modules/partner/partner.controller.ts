@@ -1,14 +1,34 @@
-import { Controller, Get, Post, Put, Patch, Body, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Body,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { PartnerService } from './partner.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdateRatesDto } from './dto/update-rates.dto';
 import { RegisterPartnerDto, LoginPartnerDto, UpdatePartnerServicesDto } from './dto/partner-auth.dto';
+import { JwtAuthGuard, RolesGuard, Roles } from '../../common/auth/auth.guard';
 
+@ApiTags('Partner')
 @Controller('partner')
 export class PartnerController {
   constructor(private readonly partnerService: PartnerService) {}
 
-  // --- PARTNER AUTHENTICATION & ONBOARDING ---
+  private resolvePartnerId(req: any, queryPartnerId?: string): string {
+    if (req.user?.role === 'ADMIN' && queryPartnerId) {
+      return queryPartnerId;
+    }
+    return req.user.sub;
+  }
+
   @Post('auth/register')
   async register(@Body() dto: RegisterPartnerDto) {
     return this.partnerService.register(dto);
@@ -20,8 +40,11 @@ export class PartnerController {
   }
 
   @Get('profile')
-  async getProfile(@Query('partnerId') partnerId: string) {
-    const profile = await this.partnerService.getProfile(partnerId);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
+  async getProfile(@Req() req: any, @Query('partnerId') partnerId?: string) {
+    const profile = await this.partnerService.getProfile(this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       partner: profile,
@@ -29,29 +52,39 @@ export class PartnerController {
   }
 
   @Patch('services')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
   async updateServices(
-    @Query('partnerId') partnerId: string,
+    @Req() req: any,
+    @Query('partnerId') partnerId: string | undefined,
     @Body() dto: UpdatePartnerServicesDto,
   ) {
-    return this.partnerService.updateServices(partnerId, dto.services);
+    return this.partnerService.updateServices(this.resolvePartnerId(req, partnerId), dto.services as any);
   }
 
   @Get('overview')
-  async getOverview(@Query('partnerId') partnerId?: string) {
-    const overview = await this.partnerService.getPartnerOverview(partnerId);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
+  async getOverview(@Req() req: any, @Query('partnerId') partnerId?: string) {
+    const overview = await this.partnerService.getPartnerOverview(this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: overview,
     };
   }
 
-  // --- ACCOMMODATIONS (HOTELS / HOMESTAYS / RESORTS / VILLAS) ---
   @Post('properties')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
   async createProperty(
+    @Req() req: any,
     @Body() dto: CreatePropertyDto,
     @Query('partnerId') partnerId?: string,
   ) {
-    const property = await this.partnerService.createProperty(dto, partnerId);
+    const property = await this.partnerService.createProperty(dto, this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: property,
@@ -60,8 +93,11 @@ export class PartnerController {
   }
 
   @Get('properties')
-  async getProperties(@Query('partnerId') partnerId?: string) {
-    const properties = await this.partnerService.getProperties(partnerId);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
+  async getProperties(@Req() req: any, @Query('partnerId') partnerId?: string) {
+    const properties = await this.partnerService.getProperties(this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: properties,
@@ -70,8 +106,11 @@ export class PartnerController {
   }
 
   @Put('properties/:id/rates')
-  async updateRates(@Param('id') id: string, @Body() dto: UpdateRatesDto) {
-    const updated = await this.partnerService.updateRates(id, dto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
+  async updateRates(@Req() req: any, @Param('id') id: string, @Body() dto: UpdateRatesDto) {
+    const updated = await this.partnerService.updateRates(id, dto, req.user.sub, req.user.role);
     return {
       success: true,
       data: updated,
@@ -79,13 +118,16 @@ export class PartnerController {
     };
   }
 
-  // --- CAB FLEET & TRANSPORT ---
   @Post('vehicles')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'OPERATOR', 'ADMIN')
+  @ApiBearerAuth()
   async createVehicle(
+    @Req() req: any,
     @Body() payload: any,
     @Query('partnerId') partnerId?: string,
   ) {
-    const vehicle = await this.partnerService.createVehicle(payload, partnerId);
+    const vehicle = await this.partnerService.createVehicle(payload, this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: vehicle,
@@ -94,8 +136,11 @@ export class PartnerController {
   }
 
   @Get('vehicles')
-  async getVehicles(@Query('partnerId') partnerId?: string) {
-    const vehicles = await this.partnerService.getVehicles(partnerId);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'OPERATOR', 'ADMIN')
+  @ApiBearerAuth()
+  async getVehicles(@Req() req: any, @Query('partnerId') partnerId?: string) {
+    const vehicles = await this.partnerService.getVehicles(this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: vehicles,
@@ -103,13 +148,16 @@ export class PartnerController {
     };
   }
 
-  // --- BUS ROUTES & INTERCITY COACHES ---
   @Post('buses')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
   async createBus(
+    @Req() req: any,
     @Body() payload: any,
     @Query('partnerId') partnerId?: string,
   ) {
-    const bus = await this.partnerService.createBus(payload, partnerId);
+    const bus = await this.partnerService.createBus(payload, this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: bus,
@@ -118,8 +166,11 @@ export class PartnerController {
   }
 
   @Get('buses')
-  async getBuses(@Query('partnerId') partnerId?: string) {
-    const buses = await this.partnerService.getBuses(partnerId);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
+  async getBuses(@Req() req: any, @Query('partnerId') partnerId?: string) {
+    const buses = await this.partnerService.getBuses(this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: buses,
@@ -127,10 +178,12 @@ export class PartnerController {
     };
   }
 
-  // --- BOOKINGS LEDGER ---
   @Get('bookings')
-  async getPartnerBookings(@Query('partnerId') partnerId?: string) {
-    const bookings = await this.partnerService.getPartnerBookings(partnerId);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('PARTNER', 'ADMIN')
+  @ApiBearerAuth()
+  async getPartnerBookings(@Req() req: any, @Query('partnerId') partnerId?: string) {
+    const bookings = await this.partnerService.getPartnerBookings(this.resolvePartnerId(req, partnerId));
     return {
       success: true,
       data: bookings,

@@ -35,8 +35,8 @@ export default function WhyChooseUs() {
     <section
       className={`border-y py-14 my-8 transition-colors duration-200 ${
         isDark
-          ? 'bg-[#140D22] border-white/10 text-white'
-          : 'bg-[#FDFBF7] border-stone-200/80 text-stone-900'
+          ? 'bg-[#111827] border-white/10 text-white'
+          : 'bg-white border-slate-200 text-[#0F172A]'
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -44,23 +44,23 @@ export default function WhyChooseUs() {
           <div
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold border ${
               isDark
-                ? 'bg-purple-950/60 border-purple-800/40 text-purple-300'
+                ? 'bg-[#C25E34]/15 border-[#C25E34]/30 text-[#E07A4F]'
                 : 'bg-orange-50 border-orange-200 text-[#C25E34]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>The WanderStay Privilege Standard</span>
+            <span>The WanderStay Promise</span>
           </div>
           <h2
             className={`text-2xl sm:text-3xl font-bold tracking-tight mt-2 font-sans ${
-              isDark ? 'text-white' : 'text-[#18181B]'
+              isDark ? 'text-white' : 'text-[#0F172A]'
             }`}
           >
             Where Style Meets Dependability
           </h2>
           <p
             className={`text-sm mt-1 leading-relaxed ${
-              isDark ? 'text-stone-400' : 'text-stone-600'
+              isDark ? 'text-slate-400' : 'text-slate-600'
             }`}
           >
             Engineered with uncompromising precision, transparent billing, and authentic hospitality across India.
@@ -75,7 +75,7 @@ export default function WhyChooseUs() {
                 <div
                   className={`h-12 w-12 rounded-2xl flex items-center justify-center mb-4 shadow-xs border ${
                     isDark
-                      ? 'bg-purple-900/30 text-purple-300 border-purple-700/30'
+                      ? 'bg-white/5 text-[#E07A4F] border-white/10'
                       : 'bg-orange-50 text-[#C25E34] border-orange-200/60'
                   }`}
                 >
@@ -83,14 +83,14 @@ export default function WhyChooseUs() {
                 </div>
                 <h3
                   className={`text-base font-bold ${
-                    isDark ? 'text-white' : 'text-[#18181B]'
+                    isDark ? 'text-white' : 'text-[#0F172A]'
                   }`}
                 >
                   {perk.title}
                 </h3>
                 <p
                   className={`text-xs mt-2 leading-relaxed ${
-                    isDark ? 'text-stone-400' : 'text-stone-600'
+                    isDark ? 'text-slate-400' : 'text-slate-600'
                   }`}
                 >
                   {perk.description}

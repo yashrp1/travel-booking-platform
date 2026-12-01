@@ -28,10 +28,12 @@ import {
 import { apiClient } from '@/lib/api-client';
 import {
   getSavedTravelers,
+  syncSavedTravelers,
   saveTraveler,
   deleteTraveler,
   SavedTraveler,
 } from '@/lib/saved-travelers';
+import AuthModal from '@/components/auth/AuthModal';
 
 type StatusFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'CANCELLED';
 
@@ -41,6 +43,8 @@ export default function MyBookingsPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [cancellingRef, setCancellingRef] = useState<string | null>(null);
+  const [isSignedIn, setIsSignedIn] = useState<boolean>(false);
+  const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
 
   // Saved Co-Travelers State
   const [savedTravelers, setSavedTravelers] = useState<SavedTraveler[]>([]);
@@ -76,8 +80,26 @@ export default function MyBookingsPage() {
   };
 
   useEffect(() => {
-    fetchBookings();
-    setSavedTravelers(getSavedTravelers());
+    const refreshAccountData = async () => {
+      const hasToken =
+        typeof window !== 'undefined' && Boolean(localStorage.getItem('wanderstay_customer_token'));
+      setIsSignedIn(hasToken);
+      if (hasToken) {
+        await Promise.all([fetchBookings(), syncSavedTravelers()]);
+      } else {
+        setBookings([]);
+        setIsLoading(false);
+      }
+      setSavedTravelers(getSavedTravelers());
+    };
+
+    refreshAccountData();
+
+    const handleAuthChanged = () => {
+      refreshAccountData();
+    };
+    window.addEventListener('wanderstay_auth_changed', handleAuthChanged);
+    return () => window.removeEventListener('wanderstay_auth_changed', handleAuthChanged);
   }, []);
 
   const handleAddTraveler = (e: React.FormEvent) => {
@@ -112,10 +134,8 @@ export default function MyBookingsPage() {
         prev.map((b) => (b.bookingReference === ref ? { ...b, status: 'CANCELLED' } : b))
       );
       alert(`Booking ${ref} cancelled successfully. Refund initiated to source account.`);
-    } catch {
-      setBookings((prev) =>
-        prev.map((b) => (b.bookingReference === ref ? { ...b, status: 'CANCELLED' } : b))
-      );
+    } catch (err: any) {
+      alert(err?.message || `Failed to cancel booking ${ref}. Please try again.`);
     } finally {
       setCancellingRef(null);
     }
@@ -181,7 +201,8 @@ export default function MyBookingsPage() {
   };
 
   // Filter bookings by active Category & Status
-  const currentCategoryBookings = bookings.filter((b) => b.category === (activeTab === 'HOTELS' ? 'HOTEL' : 'CAB'));
+  const activeCategory = activeTab === 'HOTELS' ? 'HOTEL' : activeTab === 'CABS' ? 'CAB' : 'BUS';
+  const currentCategoryBookings = bookings.filter((b) => b.category === activeCategory);
   const filteredBookings = currentCategoryBookings.filter((b) => {
     if (statusFilter === 'ALL') return true;
     if (statusFilter === 'UPCOMING') return b.status === 'CONFIRMED';
@@ -191,20 +212,22 @@ export default function MyBookingsPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6F8]">
-      <Header activeTab={activeTab === 'HOTELS' ? 'hotels' : 'cabs'} onTabChange={() => {}} />
+    <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
+      <Header activeTab="trips" />
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#C25E34]">
-            Customer Hub
-          </span>
-          <h1 className="text-3xl font-black text-slate-900 mt-1">
-            My Trips &amp; Reservations
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Download official GST tax invoices (SAC 9963/9964), view QR check-in vouchers, or cancel stays
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#C25E34]">
+              My Account
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+              My Trips &amp; Saved Travelers
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              View upcoming journeys, download GST invoices &amp; vouchers, or manage 1-click co-traveler profiles
+            </p>
+          </div>
         </div>
 
         {/* Category Tabs */}
@@ -242,7 +265,7 @@ export default function MyBookingsPage() {
             }`}
           >
             <Bus className="h-4 w-4" />
-            <span>Intercity Buses</span>
+            <span>Intercity Buses ({bookings.filter((b) => b.category === 'BUS').length})</span>
           </button>
 
           <button
@@ -457,161 +480,231 @@ export default function MyBookingsPage() {
           </div>
         )}
 
-        {/* VIEW 2: INTERCITY BUSES */}
+        {/* VIEW 2: INTERCITY BUSES HEADER */}
         {activeTab === 'BUSES' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                  <Bus className="h-5 w-5 text-[#C25E34]" />
-                  <span>Intercity Bus Reservations</span>
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  View your digital M-Tickets, track coach departures, and explore popular interstate bus routes.
-                </p>
-              </div>
-
-              <Link
-                href="/buses"
-                className="px-5 py-2.5 rounded-xl bg-[#C25E34] hover:bg-[#A84A24] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Book Luxury Bus</span>
-              </Link>
-            </div>
-
-            <div className="bg-white rounded-2xl p-10 text-center text-slate-500 border border-slate-200 space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#C25E34] flex items-center justify-center mx-auto">
-                <Bus className="w-7 h-7" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900">Book Luxury Sleeper &amp; Multi-Axle Buses</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Explore thousands of routes across India with Zingbus, IntrCity, VRL, and KSRTC Swift. Enjoy 10% round-trip savings.
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                <Bus className="h-5 w-5 text-[#C25E34]" />
+                <span>Intercity Bus Reservations</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                View your digital M-Tickets, PNRs, boarding points, and GST invoices.
               </p>
-              <Link
-                href="/buses"
-                className="btn-search-gradient inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-xs font-bold shadow-md cursor-pointer"
-              >
-                <span>Search Buses &amp; Reserve Berths</span>
-              </Link>
             </div>
+
+            <Link
+              href="/buses"
+              className="px-5 py-2.5 rounded-xl bg-[#C25E34] hover:bg-[#A84A24] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Book Luxury Bus</span>
+            </Link>
           </div>
         )}
 
-        {/* VIEW 3 & 4: HOTELS & CABS RESERVATIONS */}
-        {(activeTab === 'HOTELS' || activeTab === 'CABS') && (
+        {/* VIEW 2, 3 & 4: HOTELS, CABS & BUSES RESERVATIONS */}
+        {(activeTab === 'HOTELS' || activeTab === 'CABS' || activeTab === 'BUSES') && (
           <>
-            {/* MMT Feature: Trip Status Sub-Filter Chips */}
-            <div className="flex flex-wrap items-center gap-2">
-              {(['ALL', 'UPCOMING', 'COMPLETED', 'CANCELLED'] as StatusFilter[]).map((filter) => (
-                <button
-                  key={filter}
-                  onClick={() => setStatusFilter(filter)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    statusFilter === filter
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:border-[#C25E34]'
-                  }`}
-                >
-                  {filter === 'ALL' && 'All Bookings'}
-                  {filter === 'UPCOMING' && 'Upcoming Trips'}
-                  {filter === 'COMPLETED' && 'Completed Stays'}
-                  {filter === 'CANCELLED' && 'Cancelled'}
-                </button>
-              ))}
-            </div>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-16 gap-3 text-slate-500">
-                <Loader2 className="h-6 w-6 animate-spin text-[#C25E34]" />
-                <span className="text-sm font-bold">Loading your reservations...</span>
-              </div>
-            ) : filteredBookings.length === 0 ? (
-              <div className="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200 space-y-3">
-                <p>No reservations found under &quot;{statusFilter.toLowerCase()}&quot;.</p>
-                <Link
-                  href={activeTab === 'HOTELS' ? '/hotels/listing' : '/cabs/listing'}
-                  className="btn-search-gradient inline-block px-5 py-2 text-white font-bold text-xs uppercase rounded-full shadow-md"
-                >
-                  Search {activeTab === 'HOTELS' ? 'Hotels' : 'Cabs'}
-                </Link>
+            {!isSignedIn ? (
+              <div className="bg-white rounded-2xl p-10 text-center text-slate-600 border border-slate-200 space-y-4 shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#C25E34] flex items-center justify-center mx-auto">
+                  <ShieldCheck className="w-7 h-7" />
+                </div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Sign in to view your bookings &amp; GST invoices
+                </h3>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Verify your mobile number or email via OTP to securely load your Hotels, Cabs, and Intercity Bus reservations from your account.
+                </p>
+                <div className="flex items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsAuthOpen(true)}
+                    className="btn-search-gradient inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-white text-xs font-bold uppercase tracking-wider shadow-md cursor-pointer"
+                  >
+                    <span>Sign In with OTP</span>
+                  </button>
+                  <Link
+                    href={activeTab === 'BUSES' ? '/buses' : activeTab === 'CABS' ? '/cabs/listing' : '/hotels/listing'}
+                    className="px-5 py-2.5 rounded-full border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Explore {activeTab === 'BUSES' ? 'Buses' : activeTab === 'CABS' ? 'Cabs' : 'Hotels'}
+                  </Link>
+                </div>
               </div>
             ) : (
-              <div className="space-y-4">
-                {filteredBookings.map((b) => (
-                  <div
-                    key={b.bookingReference}
-                    className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4"
-                  >
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-2">
-                      <div>
-                        <span className="text-xs font-mono font-bold text-slate-500">
-                          ID: {b.bookingReference}
-                        </span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span
-                            className={`rounded font-extrabold px-2 py-0.5 text-xs ${
-                              b.status === 'CONFIRMED'
-                                ? 'bg-orange-50 text-[#C25E34] border border-orange-200'
-                                : b.status === 'COMPLETED'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                                : b.status === 'CANCELLED'
-                                ? 'bg-rose-50 text-rose-700'
-                                : 'bg-amber-50 text-amber-700'
-                            }`}
-                          >
-                            {b.status}
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            {b.createdAt ? new Date(b.createdAt).toLocaleDateString() : 'Active Reservation'}
-                          </span>
-                          {b.hasZeroCancellation && (
-                            <span className="text-[10px] bg-orange-50 text-[#C25E34] border border-orange-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
-                              <ShieldCheck className="h-3 w-3 text-[#C25E34]" /> Zero-Cancel Covered
-                            </span>
-                          )}
-                        </div>
-                      </div>
+              <>
+                {/* MMT Feature: Trip Status Sub-Filter Chips */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(['ALL', 'UPCOMING', 'COMPLETED', 'CANCELLED'] as StatusFilter[]).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => setStatusFilter(filter)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        statusFilter === filter
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'bg-white text-slate-700 border border-slate-200 hover:border-[#C25E34]'
+                      }`}
+                    >
+                      {filter === 'ALL' && 'All Bookings'}
+                      {filter === 'UPCOMING' && 'Upcoming Trips'}
+                      {filter === 'COMPLETED' && (activeTab === 'HOTELS' ? 'Completed Stays' : 'Completed Trips')}
+                      {filter === 'CANCELLED' && 'Cancelled'}
+                    </button>
+                  ))}
+                </div>
 
-                      <div className="text-left sm:text-right">
-                        <span className="text-xs text-slate-400 block font-medium">Total Amount</span>
-                        <span className="text-xl font-black text-slate-900">
-                          ₹{b.totalPayable?.toLocaleString('en-IN')}
-                        </span>
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-16 gap-3 text-slate-500">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#C25E34]" />
+                    <span className="text-sm font-bold">Loading your reservations...</span>
+                  </div>
+                ) : filteredBookings.length === 0 ? (
+                  activeTab === 'BUSES' && statusFilter === 'ALL' ? (
+                    <div className="bg-white rounded-2xl p-10 text-center text-slate-500 border border-slate-200 space-y-4">
+                      <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#C25E34] flex items-center justify-center mx-auto">
+                        <Bus className="w-7 h-7" />
                       </div>
+                      <h3 className="text-base font-bold text-slate-900">Book Luxury Sleeper &amp; Multi-Axle Buses</h3>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto">
+                        Explore thousands of routes across India with Zingbus, IntrCity, VRL, and KSRTC Swift. Enjoy 10% round-trip savings.
+                      </p>
+                      <Link
+                        href="/buses"
+                        className="btn-search-gradient inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-xs font-bold shadow-md cursor-pointer"
+                      >
+                        <span>Search Buses &amp; Reserve Berths</span>
+                      </Link>
                     </div>
-
-                    <div className="flex flex-col md:flex-row gap-5 items-start">
-                      <img
-                        src={
-                          b.category === 'CAB'
-                            ? 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80'
-                            : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80'
+                  ) : (
+                    <div className="bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200 space-y-3">
+                      <p>No reservations found under &quot;{statusFilter.toLowerCase()}&quot;.</p>
+                      <Link
+                        href={
+                          activeTab === 'HOTELS'
+                            ? '/hotels/listing'
+                            : activeTab === 'CABS'
+                            ? '/cabs/listing'
+                            : '/buses'
                         }
-                        alt="Booking Thumbnail"
-                        className="h-24 w-36 rounded-xl object-cover shrink-0"
-                      />
-                      <div className="flex-1 space-y-1">
-                        <h3 className="text-lg font-black text-slate-900">
-                          {b.hotelName || b.cabName || 'Hotel / Cab Service'}
-                        </h3>
-                        <p className="text-xs text-slate-500 flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-[#C25E34]" />
-                          <span>
-                            {b.category === 'CAB'
-                              ? `Route: ${b.sourceCity || 'Delhi'} to ${b.destinationCity || 'Agra'}`
-                              : `${b.city || 'Goa'}, India`}
-                          </span>
-                        </p>
-                        <p className="text-xs text-slate-600 pt-1">
-                          Guest: {b.leadGuestName || b.passengerName || 'Valued Traveler'}
-                        </p>
-                        <p className="text-xs text-[#C25E34] font-semibold">
-                          {b.category === 'CAB'
-                            ? `Departure: ${b.pickupDate || '2026-11-12'} at ${b.pickupTime || '07:00 AM'}`
-                            : `Check-in: ${b.checkInDate} → Check-out: ${b.checkOutDate}`}
-                        </p>
-                      </div>
+                        className="btn-search-gradient inline-block px-5 py-2 text-white font-bold text-xs uppercase rounded-full shadow-md"
+                      >
+                        Search {activeTab === 'HOTELS' ? 'Hotels' : activeTab === 'CABS' ? 'Cabs' : 'Buses'}
+                      </Link>
+                    </div>
+                  )
+                ) : (
+                  <div className="space-y-4">
+                    {filteredBookings.map((b) => (
+                      <div
+                        key={b.bookingReference}
+                        className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4"
+                      >
+                        <div className="flex flex-col sm:flex-row justify-between sm:items-center pb-4 border-b border-slate-100 gap-2">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-mono font-bold text-slate-500">
+                                ID: {b.bookingReference}
+                              </span>
+                              {b.category === 'BUS' && b.pnr && (
+                                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                                  PNR: {b.pnr}
+                                </span>
+                              )}
+                              {b.category === 'BUS' && b.returnPnr && (
+                                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Return PNR: {b.returnPnr}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span
+                                className={`rounded font-extrabold px-2 py-0.5 text-xs ${
+                                  b.status === 'CONFIRMED'
+                                    ? 'bg-orange-50 text-[#C25E34] border border-orange-200'
+                                    : b.status === 'COMPLETED'
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                                    : b.status === 'CANCELLED'
+                                    ? 'bg-rose-50 text-rose-700'
+                                    : 'bg-amber-50 text-amber-700'
+                                }`}
+                              >
+                                {b.status}
+                              </span>
+                              <span className="text-xs text-slate-400">
+                                {b.createdAt ? new Date(b.createdAt).toLocaleDateString() : 'Active Reservation'}
+                              </span>
+                              {b.hasZeroCancellation && (
+                                <span className="text-[10px] bg-orange-50 text-[#C25E34] border border-orange-200 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                  <ShieldCheck className="h-3 w-3 text-[#C25E34]" /> Zero-Cancel Covered
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="text-left sm:text-right">
+                            <span className="text-xs text-slate-400 block font-medium">Total Amount</span>
+                            <span className="text-xl font-black text-slate-900">
+                              ₹{b.totalPayable?.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col md:flex-row gap-5 items-start">
+                          <img
+                            src={
+                              b.category === 'CAB'
+                                ? 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80'
+                                : b.category === 'BUS'
+                                ? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80'
+                                : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80'
+                            }
+                            alt="Booking Thumbnail"
+                            className="h-24 w-36 rounded-xl object-cover shrink-0"
+                          />
+                          <div className="flex-1 space-y-1">
+                            <h3 className="text-lg font-black text-slate-900">
+                              {b.hotelName || b.cabName || b.operatorName || b.busOperator || 'Reservation Service'}
+                            </h3>
+                            <p className="text-xs text-slate-500 flex items-center gap-1">
+                              <MapPin className="h-3.5 w-3.5 text-[#C25E34]" />
+                              <span>
+                                {b.category === 'CAB'
+                                  ? `Route: ${b.sourceCity || 'Origin'} to ${b.destinationCity || 'Destination'}`
+                                  : b.category === 'BUS'
+                                  ? `${b.fromCity} → ${b.toCity}${b.busType ? ` • ${b.busType}` : ''}`
+                                  : `${b.city || 'India'}`}
+                              </span>
+                            </p>
+                            <p className="text-xs text-slate-600 pt-1">
+                              {b.category === 'BUS' ? 'Passenger' : 'Guest'}: {b.leadGuestName || b.passengerName || 'Valued Traveler'}
+                              {b.category === 'BUS' && Array.isArray(b.seatNumbers) && b.seatNumbers.length > 0 && (
+                                <span className="ml-2 font-bold text-slate-800">
+                                  • Berths: {b.seatNumbers.join(', ')}
+                                </span>
+                              )}
+                            </p>
+                            {b.category === 'BUS' ? (
+                              <div className="text-xs text-[#C25E34] font-semibold space-y-0.5">
+                                <p>
+                                  Journey: {b.travelDate} ({b.departureTime || 'Scheduled'} → {b.arrivalTime || 'Arrival'})
+                                  {b.tripType === 'ROUND_TRIP' && b.returnDate ? ` • Return: ${b.returnDate}` : ''}
+                                </p>
+                                {(b.boardingPoint || b.droppingPoint) && (
+                                  <p className="text-[11px] text-slate-500 font-medium">
+                                    Boarding: {b.boardingPoint || 'Main Terminal'} → Drop: {b.droppingPoint || 'City Center'}
+                                  </p>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-[#C25E34] font-semibold">
+                                {b.category === 'CAB'
+                                  ? `Departure: ${b.pickupDate || ''} ${b.pickupTime ? `at ${b.pickupTime}` : ''}`
+                                  : `Check-in: ${b.checkInDate} → Check-out: ${b.checkOutDate}`}
+                              </p>
+                            )}
+                          </div>
 
                       {/* MakeMyTrip Action Buttons: Tax Invoice, QR Voucher, Cancel */}
                       <div className="flex flex-col gap-2 w-full sm:w-auto shrink-0">
@@ -647,6 +740,8 @@ export default function MyBookingsPage() {
                   </div>
                 ))}
               </div>
+            )}
+              </>
             )}
           </>
         )}
@@ -853,7 +948,7 @@ export default function MyBookingsPage() {
               <div className="flex justify-between border-b border-slate-100 pb-2">
                 <span className="text-slate-400">Service:</span>
                 <strong className="text-slate-900">
-                  {activeVoucher.hotelName || activeVoucher.cabName}
+                  {activeVoucher.hotelName || activeVoucher.cabName || activeVoucher.operatorName || activeVoucher.busOperator}
                 </strong>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
@@ -864,10 +959,20 @@ export default function MyBookingsPage() {
                 <span className="text-slate-400">Dates / Schedule:</span>
                 <span className="font-semibold text-slate-800">
                   {activeVoucher.category === 'CAB'
-                    ? `${activeVoucher.pickupDate} at ${activeVoucher.pickupTime}`
+                    ? `${activeVoucher.pickupDate} ${activeVoucher.pickupTime ? `at ${activeVoucher.pickupTime}` : ''}`
+                    : activeVoucher.category === 'BUS'
+                    ? `${activeVoucher.travelDate} (${activeVoucher.departureTime || 'Scheduled'})`
                     : `${activeVoucher.checkInDate} to ${activeVoucher.checkOutDate}`}
                 </span>
               </div>
+              {activeVoucher.category === 'BUS' && (
+                <div className="flex justify-between border-b border-slate-100 pb-2">
+                  <span className="text-slate-400">PNR / Berths:</span>
+                  <span className="font-semibold text-slate-800">
+                    {activeVoucher.pnr || activeVoucher.bookingReference} • {Array.isArray(activeVoucher.seatNumbers) ? activeVoucher.seatNumbers.join(', ') : 'Assigned'}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between pt-1">
                 <span className="text-slate-400">Voucher Status:</span>
                 <span className="font-bold text-[#C25E34]">VERIFIED &amp; CONFIRMED</span>
@@ -894,6 +999,17 @@ export default function MyBookingsPage() {
           </div>
         </div>
       )}
+
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onSuccess={() => {
+          setIsAuthOpen(false);
+          setIsSignedIn(true);
+          fetchBookings();
+          syncSavedTravelers().then(() => setSavedTravelers(getSavedTravelers()));
+        }}
+      />
 
       <Footer />
     </div>

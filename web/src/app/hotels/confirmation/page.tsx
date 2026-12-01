@@ -79,7 +79,7 @@ function HotelConfirmationContent() {
                 </h2>
                 <p className="flex items-center gap-1.5 text-xs text-stone-500 mt-1">
                   <MapPin className="h-4 w-4 text-[#C25E34]" />
-                  <span>Sinquerim, Candolim Beach, Goa</span>
+                  <span>{city}, India</span>
                 </p>
               </div>
 

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { BusesService } from './buses.service';
 import { BusSearchDto } from './dto/bus.dto';
@@ -22,7 +22,7 @@ export class BusesController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get bus seat layout, amenities, and boarding points' })
-  async getBusById(@Param('id') id: string) {
-    return this.busesService.getBusById(id);
+  async getBusById(@Param('id') id: string, @Query('travelDate') travelDate?: string) {
+    return this.busesService.getBusById(id, travelDate);
   }
 }

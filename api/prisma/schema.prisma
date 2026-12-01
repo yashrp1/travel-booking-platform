@@ -17,6 +17,7 @@ enum UserRole {
 enum BookingCategory {
   HOTEL
   CAB
+  BUS
 }
 
 enum BookingStatus {
@@ -49,12 +50,16 @@ model User {
   firstName    String    @map("first_name")
   lastName     String?   @map("last_name")
   role         UserRole  @default(CUSTOMER)
+  tier         String    @default("Gold Member")
+  walletCoins  Int       @default(500) @map("wallet_coins")
   isVerified   Boolean   @default(false) @map("is_verified")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  bookings     Booking[]
-  reviews      Review[]
+  bookings       Booking[]
+  reviews        Review[]
+  savedTravelers SavedTraveler[]
+  supportTickets SupportTicket[]
 
   @@map("users")
 }
@@ -231,6 +236,7 @@ model Partner {
 model Bus {
   id                 String       @id @default(uuid())
   operatorName       String       @map("operator_name")
+  partnerId          String?      @map("partner_id")
   busType            String       @map("bus_type")
   fromCity           String       @map("from_city")
   toCity             String       @map("to_city")
@@ -255,24 +261,31 @@ model Bus {
 }
 
 model Booking {
-  id                 String              @id @default(uuid())
-  bookingReference   String              @unique @map("booking_reference")
-  userId             String              @map("user_id")
-  category           BookingCategory
-  status             BookingStatus       @default(PAYMENT_PENDING)
-  currency           String              @default("INR")
-  baseAmount         Decimal             @map("base_amount") @db.Decimal(10, 2)
-  taxesAndFees       Decimal             @map("taxes_and_fees") @db.Decimal(10, 2)
-  discountAmount     Decimal             @default(0.0) @map("discount_amount") @db.Decimal(10, 2)
-  totalPayable       Decimal             @map("total_payable") @db.Decimal(10, 2)
-  cancellationReason String?             @map("cancellation_reason")
-  createdAt          DateTime            @default(now()) @map("created_at")
-  updatedAt          DateTime            @updatedAt @map("updated_at")
+  id                  String              @id @default(uuid())
+  bookingReference    String              @unique @map("booking_reference")
+  userId              String              @map("user_id")
+  category            BookingCategory
+  status              BookingStatus       @default(PAYMENT_PENDING)
+  paymentMode         String              @default("PAY_NOW") @map("payment_mode")
+  currency            String              @default("INR")
+  baseAmount          Decimal             @map("base_amount") @db.Decimal(10, 2)
+  taxesAndFees        Decimal             @map("taxes_and_fees") @db.Decimal(10, 2)
+  discountAmount      Decimal             @default(0.0) @map("discount_amount") @db.Decimal(10, 2)
+  zeroCancellation    Boolean             @default(false) @map("zero_cancellation")
+  zeroCancellationFee Decimal             @default(0.0) @map("zero_cancellation_fee") @db.Decimal(10, 2)
+  walletCoinsRedeemed Int                 @default(0) @map("wallet_coins_redeemed")
+  couponCode          String?             @map("coupon_code")
+  gstinDetails        Json?               @map("gstin_details")
+  totalPayable        Decimal             @map("total_payable") @db.Decimal(10, 2)
+  cancellationReason  String?             @map("cancellation_reason")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
 
   user               User                @relation(fields: [userId], references: [id])
   payment            Payment?
   hotelDetails       HotelBookingDetail?
   cabDetails         CabBookingDetail?
+  busDetails         BusBookingDetail?
 
   @@index([userId, status])
   @@index([bookingReference])
@@ -283,7 +296,11 @@ model HotelBookingDetail {
   id              String   @id @default(uuid())
   bookingId       String   @unique @map("booking_id")
   hotelId         String   @map("hotel_id")
+  hotelName       String?  @map("hotel_name")
+  city            String?
+  partnerId       String?  @map("partner_id")
   roomTypeId      String   @map("room_type_id")
+  roomName        String?  @map("room_name")
   checkInDate     DateTime @map("check_in_date") @db.Date
   checkOutDate    DateTime @map("check_out_date") @db.Date
   numberOfRooms   Int      @default(1) @map("number_of_rooms")
@@ -298,19 +315,71 @@ model HotelBookingDetail {
 }
 
 model CabBookingDetail {
-  id             String      @id @default(uuid())
-  bookingId      String      @unique @map("booking_id")
-  tripType       CabTripType @map("trip_type")
-  pickupAddress  String      @map("pickup_address")
-  dropAddress    String      @map("drop_address")
-  pickupDateTime DateTime    @map("pickup_date_time")
-  passengerName  String      @map("passenger_name")
-  passengerPhone String      @map("passenger_phone")
-  startTripOtp   String      @default("4829") @map("start_trip_otp")
+  id              String      @id @default(uuid())
+  bookingId       String      @unique @map("booking_id")
+  cabVehicleId    String?     @map("cab_vehicle_id")
+  cabName         String?     @map("cab_name")
+  operatorId      String?     @map("operator_id")
+  tripType        CabTripType @map("trip_type")
+  sourceCity      String?     @map("source_city")
+  destinationCity String?     @map("destination_city")
+  pickupAddress   String      @map("pickup_address")
+  dropAddress     String      @map("drop_address")
+  pickupDateTime  DateTime    @map("pickup_date_time")
+  passengerName   String      @map("passenger_name")
+  passengerPhone  String      @map("passenger_phone")
+  passengerEmail  String?     @map("passenger_email")
+  tollTaxes       Decimal     @default(0.0) @map("toll_taxes") @db.Decimal(10, 2)
+  driverName      String?     @map("driver_name")
+  driverPhone     String?     @map("driver_phone")
+  vehicleNumber   String?     @map("vehicle_number")
+  vehicleModel    String?     @map("vehicle_model")
+  startTripOtp    String      @default("4829") @map("start_trip_otp")
 
-  booking        Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking         Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@map("cab_booking_details")
+}
+
+model BusBookingDetail {
+  id             String   @id @default(uuid())
+  bookingId      String   @unique @map("booking_id")
+  busId          String   @map("bus_id")
+  operatorName   String   @map("operator_name")
+  partnerId      String?  @map("partner_id")
+  busType        String   @map("bus_type")
+  fromCity       String   @map("from_city")
+  toCity         String   @map("to_city")
+  travelDate     String   @map("travel_date")
+  returnDate     String?  @map("return_date")
+  tripType       String   @default("ONE_WAY") @map("trip_type")
+  returnPnr      String?  @map("return_pnr")
+  departureTime  String   @map("departure_time")
+  arrivalTime    String   @map("arrival_time")
+  seatNumbers    Json     @default("[]") @map("seat_numbers")
+  boardingPoint  String   @map("boarding_point")
+  droppingPoint  String   @map("dropping_point")
+  passengerName  String   @map("passenger_name")
+  passengerEmail String   @map("passenger_email")
+  passengerPhone String   @map("passenger_phone")
+  pnr            String
+
+  booking        Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("bus_booking_details")
+}
+
+model BusSeatReservation {
+  id               String   @id @default(uuid())
+  busId            String   @map("bus_id")
+  travelDate       String   @map("travel_date")
+  seatNumber       String   @map("seat_number")
+  bookingReference String   @map("booking_reference")
+  status           String   @default("BOOKED")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@unique([busId, travelDate, seatNumber])
+  @@map("bus_seat_reservations")
 }
 
 model Payment {
@@ -337,6 +406,8 @@ model Coupon {
   id              String   @id @default(uuid())
   code            String   @unique
   category        String   @default("ALL")
+  discountType    String   @default("FLAT") @map("discount_type")
+  description     String   @default("")
   discountPercent Int?     @map("discount_percent")
   flatDiscount    Decimal? @map("flat_discount") @db.Decimal(10, 2)
   maxDiscount     Decimal? @map("max_discount") @db.Decimal(10, 2)
@@ -348,17 +419,57 @@ model Coupon {
 }
 
 model Review {
-  id              String   @id @default(uuid())
-  userId          String   @map("user_id")
-  hotelId         String   @map("hotel_id")
-  rating          Int
-  title           String?
-  comment         String
-  verifiedBooking Boolean  @default(true) @map("verified_booking")
-  createdAt       DateTime @default(now()) @map("created_at")
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  hotelId           String   @map("hotel_id")
+  bookingReference  String?  @map("booking_reference")
+  authorName        String?  @map("author_name")
+  rating            Int
+  cleanlinessRating Float    @default(5.0) @map("cleanliness_rating")
+  serviceRating     Float    @default(5.0) @map("service_rating")
+  locationRating    Float    @default(5.0) @map("location_rating")
+  travellerType     String   @default("Couple") @map("traveller_type")
+  title             String?
+  comment           String
+  photos            Json     @default("[]")
+  verifiedBooking   Boolean  @default(true) @map("verified_booking")
+  createdAt         DateTime @default(now()) @map("created_at")
 
-  user            User     @relation(fields: [userId], references: [id])
-  hotel           Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id])
+  hotel             Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
 
   @@map("reviews")
+}
+
+model SavedTraveler {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String?
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  age       Int?
+  gender    String?
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("saved_travelers")
+}
+
+model SupportTicket {
+  id               String   @id @default(uuid())
+  ticketNumber     String   @unique @map("ticket_number")
+  userId           String?  @map("user_id")
+  email            String?
+  subject          String
+  bookingReference String?  @map("booking_reference")
+  message          String
+  status           String   @default("OPEN")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("support_tickets")
 }

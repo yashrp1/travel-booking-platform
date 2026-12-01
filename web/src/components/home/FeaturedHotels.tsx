@@ -50,36 +50,30 @@ export default function FeaturedHotels() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
         <div>
           <div
-            className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${
-              isDark ? 'text-purple-400' : 'text-[#C25E34]'
-            }`}
+            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#C25E34]"
           >
             <Sparkles className="h-4 w-4" />
             <span>Handpicked Stays &amp; Popular Getaways</span>
           </div>
           <h2
             className={`text-2xl sm:text-3xl font-bold tracking-tight mt-1 font-sans ${
-              isDark ? 'text-white' : 'text-[#18181B]'
+              isDark ? 'text-white' : 'text-[#0F172A]'
             }`}
           >
             Featured Hotels, Resorts &amp; Homestays
           </h2>
           <p
             className={`text-sm font-normal mt-0.5 ${
-              isDark ? 'text-stone-400' : 'text-stone-600'
+              isDark ? 'text-slate-400' : 'text-slate-600'
             }`}
           >
-            Live inventory directly from verified property partners
+            Handpicked stays with verified guest ratings and instant confirmation
           </p>
         </div>
 
         <Link
           href="/hotels/listing"
-          className={`text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1 group ${
-            isDark
-              ? 'text-purple-400 hover:text-purple-300'
-              : 'text-[#C25E34] hover:text-[#A84F2A]'
-          }`}
+          className="text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1 group text-[#C25E34] hover:text-[#A84F2A]"
         >
           <span>View All Hotels</span>
           <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
@@ -93,19 +87,19 @@ export default function FeaturedHotels() {
               key={hotel.id}
               className={`group flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-300 ${
                 isDark
-                  ? 'bg-[#181126] border border-white/10 text-white shadow-lg hover:border-purple-500/40 hover:shadow-purple-950/20'
-                  : 'bg-white border border-stone-200/80 text-stone-900 shadow-xs hover:border-[#C25E34]/30 hover:shadow-md'
+                  ? 'bg-[#111827] border border-white/10 text-white shadow-lg hover:border-[#C25E34]/50'
+                  : 'bg-white border border-slate-200/90 text-[#0F172A] shadow-xs hover:border-[#C25E34]/40 hover:shadow-md'
               }`}
             >
               {/* Image Container */}
-              <div className="relative h-52 w-full overflow-hidden bg-stone-900">
+              <div className="relative h-52 w-full overflow-hidden bg-slate-900">
                 <img
                   src={hotel.thumbnailUrl || hotel.imageUrl}
                   alt={hotel.name}
                   className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                  <span className="rounded-md bg-stone-900/85 backdrop-blur-xs px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
+                  <span className="rounded-md bg-slate-900/85 backdrop-blur-xs px-2.5 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider">
                     {hotel.city}
                   </span>
                   <span className="rounded-md bg-[#C25E34] px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
@@ -117,8 +111,8 @@ export default function FeaturedHotels() {
                 <div
                   className={`absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold shadow-sm border backdrop-blur-xs ${
                     isDark
-                      ? 'bg-[#181126]/90 border-white/20 text-white'
-                      : 'bg-white/95 border-stone-200 text-stone-900'
+                      ? 'bg-[#111827]/90 border-white/20 text-white'
+                      : 'bg-white/95 border-slate-200 text-[#0F172A]'
                   }`}
                 >
                   <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-black text-white">

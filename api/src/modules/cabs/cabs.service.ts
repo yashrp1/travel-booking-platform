@@ -51,22 +51,54 @@ export class CabsService {
     };
   }
 
-  async getQuote(dto: CabQuoteDto) {
-    let estimatedDistanceKm = 240;
-    const lowerPickup = (dto.pickupLocation || '').toLowerCase();
-    const lowerDrop = (dto.dropLocation || '').toLowerCase();
+  estimateDistanceKm(pickupLocation: string, dropLocation: string, tripType?: string): number {
+    if (tripType === 'RENTAL') return 80;
+    const p = (pickupLocation || '').toLowerCase();
+    const d = (dropLocation || '').toLowerCase();
 
-    if (lowerPickup.includes('mumbai') && lowerDrop.includes('pune')) {
-      estimatedDistanceKm = 150;
-    } else if (lowerPickup.includes('bengaluru') && lowerDrop.includes('mysuru')) {
-      estimatedDistanceKm = 145;
-    } else if (lowerPickup.includes('delhi') && lowerDrop.includes('jaipur')) {
-      estimatedDistanceKm = 280;
-    } else if (dto.tripType === 'RENTAL') {
-      estimatedDistanceKm = 80;
+    const routeTable: Array<[string, string, number]> = [
+      ['delhi', 'agra', 235],
+      ['delhi', 'jaipur', 280],
+      ['delhi', 'chandigarh', 245],
+      ['delhi', 'manali', 530],
+      ['delhi', 'shimla', 345],
+      ['delhi', 'haridwar', 225],
+      ['delhi', 'rishikesh', 245],
+      ['mumbai', 'pune', 150],
+      ['mumbai', 'lonavala', 85],
+      ['mumbai', 'nashik', 170],
+      ['mumbai', 'goa', 585],
+      ['bengaluru', 'mysuru', 145],
+      ['bangalore', 'mysore', 145],
+      ['bengaluru', 'coorg', 265],
+      ['bengaluru', 'hyderabad', 575],
+      ['chennai', 'puducherry', 155],
+      ['chennai', 'bengaluru', 345],
+      ['jaipur', 'udaipur', 395],
+      ['jaipur', 'jodhpur', 335],
+      ['chandigarh', 'shimla', 115],
+      ['chandigarh', 'manali', 310],
+      ['ahmedabad', 'udaipur', 260],
+      ['pune', 'mahabaleshwar', 120],
+    ];
+
+    for (const [a, b, km] of routeTable) {
+      if ((p.includes(a) && d.includes(b)) || (p.includes(b) && d.includes(a))) {
+        return tripType === 'ROUND_TRIP' ? km * 2 : km;
+      }
     }
 
-    const durationMinutes = Math.round(estimatedDistanceKm * 1.8);
+    if (tripType === 'AIRPORT') return 35;
+    return tripType === 'ROUND_TRIP' ? 420 : 210;
+  }
+
+  async getQuote(dto: CabQuoteDto) {
+    const estimatedDistanceKm = this.estimateDistanceKm(
+      dto.pickupLocation,
+      dto.dropLocation,
+      dto.tripType
+    );
+    const durationMinutes = Math.round(estimatedDistanceKm * 1.45);
 
     let activeVehicles: any[] = [];
     try {

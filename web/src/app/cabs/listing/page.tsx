@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { CabPackage } from '@/data/mock-data';
 import { apiClient } from '@/lib/api-client';
+import { getSavedTravelers, saveTraveler, SavedTraveler } from '@/lib/saved-travelers';
 
 function CabListingContent() {
   const searchParams = useSearchParams();
@@ -29,7 +30,7 @@ function CabListingContent() {
   const tripType = searchParams.get('tripType') || 'ONE_WAY';
   const fromCity = searchParams.get('from') || 'New Delhi';
   const toCity = searchParams.get('to') || 'Agra';
-  const dateParam = searchParams.get('date') || '2026-11-12';
+  const dateParam = searchParams.get('date') || '2026-12-05';
   const timeParam = searchParams.get('time') || '07:00 AM';
   const flightParam = searchParams.get('flight');
   const terminalParam = searchParams.get('terminal');
@@ -43,6 +44,28 @@ function CabListingContent() {
   const [selectedCabDetails, setSelectedCabDetails] = useState<any | null>(null);
   const [isBooking, setIsBooking] = useState<boolean>(false);
   const [showRouteMap, setShowRouteMap] = useState<boolean>(false);
+
+  // Cab Passenger Checkout Modal State
+  const [bookingCabTarget, setBookingCabTarget] = useState<any | null>(null);
+  const [cabPassengerName, setCabPassengerName] = useState('');
+  const [cabPassengerPhone, setCabPassengerPhone] = useState('');
+  const [cabPassengerEmail, setCabPassengerEmail] = useState('');
+  const [cabPickupAddress, setCabPickupAddress] = useState('');
+  const [cabDropAddress, setCabDropAddress] = useState('');
+  const [savedTravelersList, setSavedTravelersList] = useState<SavedTraveler[]>([]);
+
+  useEffect(() => {
+    setSavedTravelersList(getSavedTravelers());
+    try {
+      const stored = localStorage.getItem('wanderstay_customer_profile');
+      if (stored) {
+        const p = JSON.parse(stored);
+        if (p.name) setCabPassengerName(p.name);
+        if (p.phone) setCabPassengerPhone(p.phone);
+        if (p.email) setCabPassengerEmail(p.email);
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -77,28 +100,56 @@ function CabListingContent() {
     };
   }, [tripType, fromCity, toCity, dateParam, timeParam]);
 
-  const handleBookCab = async (cab: CabPackage) => {
+  const handleBookCab = (cab: CabPackage) => {
+    setCabPickupAddress(`${fromCity} Pickup Point`);
+    setCabDropAddress(`${toCity} Drop Point`);
+    setBookingCabTarget(cab);
+  };
+
+  const handleConfirmCabCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookingCabTarget) return;
     setIsBooking(true);
     try {
+      const cab = bookingCabTarget;
       const baseFare = Math.round(cab.baseFarePerKm * estimatedDistance);
       const tollTaxes = Math.round(cab.driverAllowance || 450);
 
       const booking = await apiClient.initiateCabBooking({
+        cabVehicleId: cab.id,
         cabCategoryId: cab.category.toLowerCase(),
         tripType,
         sourceCity: fromCity,
         destinationCity: toCity,
         pickupDate: dateParam,
         pickupTime: timeParam,
-        passengerName: 'Valued Passenger',
-        passengerPhone: '',
-        passengerEmail: '',
-        pickupAddress: `${fromCity} Pickup Point`,
-        dropAddress: `${toCity} Drop Point`,
+        passengerName: cabPassengerName.trim(),
+        passengerPhone: cabPassengerPhone.trim(),
+        passengerEmail: cabPassengerEmail.trim(),
+        pickupAddress: cabPickupAddress.trim() || `${fromCity} Pickup Point`,
+        dropAddress: cabDropAddress.trim() || `${toCity} Drop Point`,
         baseFare,
         tollTaxes,
       });
 
+      await apiClient.verifyPayment({
+        bookingReference: booking.bookingReference,
+        razorpayOrderId: booking.razorpayOrderId || `order_cab_${Date.now()}`,
+        razorpayPaymentId: `pay_cab_${Date.now()}`,
+        razorpaySignature: 'sandbox_verified',
+      });
+
+      if (cabPassengerName.trim()) {
+        const parts = cabPassengerName.trim().split(' ');
+        saveTraveler({
+          firstName: parts[0] || 'Traveler',
+          lastName: parts.slice(1).join(' ') || 'Guest',
+          phone: cabPassengerPhone.trim(),
+          email: cabPassengerEmail.trim(),
+        });
+      }
+
+      setBookingCabTarget(null);
       router.push(
         `/cabs/confirmation?ref=${booking.bookingReference}&cab=${encodeURIComponent(
           cab.name
@@ -109,47 +160,47 @@ function CabListingContent() {
         )}`
       );
     } catch (err: any) {
-      alert(err.message || 'Cab reservation could not be processed. Please check back later.');
+      alert(err.message || 'Cab reservation could not be processed. Please try again.');
     } finally {
       setIsBooking(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6F8]">
-      <Header activeTab="cabs" onTabChange={(t) => router.push(t === 'hotels' ? '/hotels/listing' : '/')} />
+    <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
+      <Header activeTab="cabs" />
 
-      {/* Top Search Modifier Bar */}
-      <div className="bg-[#18181B] text-white py-3 border-b border-blue-900 sticky top-[64px] z-30 shadow-md">
+      {/* Enterprise Sticky Route Modifier Bar */}
+      <div className="bg-[#0F172A] text-white py-3 border-b border-slate-800 sticky top-16 sm:top-18 z-30 shadow-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4 text-xs sm:text-sm">
+          <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
             <div>
-              <span className="text-[10px] uppercase font-bold text-blue-300 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
                 Trip Route
               </span>
-              <strong className="text-white text-sm sm:text-base font-black tracking-wide">
+              <strong className="text-white text-sm sm:text-base font-extrabold tracking-tight">
                 {fromCity} &rarr; {toCity}
               </strong>
             </div>
 
-            <div className="h-6 w-px bg-white/20 hidden sm:block" />
+            <div className="h-6 w-px bg-white/15 hidden sm:block" />
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-blue-300 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
                 Departure
               </span>
-              <span className="text-gray-200 font-semibold">
+              <span className="text-slate-200 font-semibold tabular-nums">
                 {dateParam} at {timeParam}
               </span>
             </div>
 
-            <div className="h-6 w-px bg-white/20 hidden sm:block" />
+            <div className="h-6 w-px bg-white/15 hidden sm:block" />
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-blue-300 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
                 Est. Distance
               </span>
-              <span className="text-emerald-400 font-bold">
+              <span className="text-emerald-400 font-bold tabular-nums">
                 ~{estimatedDistance} km (4 hrs 15 mins)
               </span>
             </div>
@@ -157,7 +208,7 @@ function CabListingContent() {
 
           <Link
             href="/"
-            className="rounded-full bg-[#C25E34] text-[#18181B] hover:bg-[#A84F2A] px-4 py-1.5 text-xs font-bold text-white transition-colors uppercase tracking-wider cursor-pointer"
+            className="rounded-lg bg-[#C25E34] hover:bg-[#A84A24] px-4 py-1.5 text-xs font-bold text-white transition-colors uppercase tracking-wider cursor-pointer"
           >
             Modify Route
           </Link>
@@ -168,48 +219,50 @@ function CabListingContent() {
       <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h1 className="text-2xl font-black text-slate-900">
+            <h1 className="text-2xl font-extrabold tracking-tight">
               Available Cabs for {fromCity} to {toCity}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Guaranteed on-time pickup • Police-verified chauffeurs • Instant confirmation
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Guaranteed on-time pickup · Police-verified chauffeurs · Instant confirmation
             </p>
           </div>
-          <span className="text-xs text-stone-700 font-bold flex items-center gap-1.5 bg-stone-100 border border-stone-200 px-3 py-1.5 rounded-full self-start sm:self-auto">
-            <CheckCircle2 className="h-4 w-4 text-amber-500" />
-            Zero Hidden Driver Charges
+          <span className="text-xs text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5 bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/15 px-3 py-1.5 rounded-lg self-start sm:self-auto shadow-2xs">
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-emerald-600" />
+            <span>Zero Hidden Driver Charges</span>
           </span>
         </div>
 
-        {/* Airport Flight Tracking Banner (MakeMyTrip Feature) */}
+        {/* Airport Flight Tracking Banner */}
         {flightParam && (
-          <div className="rounded-xl bg-stone-100 border border-stone-300 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-900 font-bold shadow-xs">
+          <div className="rounded-xl bg-slate-100 dark:bg-[#111827] border border-slate-300 dark:border-white/15 p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="text-base">✈️</span>
+              <span aria-hidden="true" className="text-base">✈️</span>
               <span>
-                Airport Flight Auto-Sync Active: <strong className="text-stone-800">{flightParam}</strong> ({terminalParam || 'Terminal Arrivals'})
+                Airport Flight Auto-Sync Active: <strong className="text-[#C25E34]">{flightParam}</strong> ({terminalParam || 'Terminal Arrivals'})
               </span>
             </div>
             {meetParam && (
-              <span className="bg-[#C25E34] text-[#18181B] text-[10px] uppercase font-black px-2.5 py-1 rounded-full shadow-2xs">
-                🤝 Chauffeur Placard Meet &amp; Greet
+              <span className="bg-[#C25E34] text-white text-[10px] uppercase font-extrabold px-2.5 py-1 rounded-md shadow-2xs">
+                Chauffeur Placard Meet &amp; Greet
               </span>
             )}
           </div>
         )}
 
-        {/* Chauffeur Trust Banner (MakeMyTrip signature assurance) */}
-        <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#C25E34]" />
-            <strong className="text-slate-900">WanderStay Cab Promise:</strong>
-            <span>Police-verified drivers</span>
-            <span>•</span>
+        {/* Chauffeur Trust Banner */}
+        <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/15 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#C25E34]" />
+            <strong className="text-[#0F172A] dark:text-white">WanderStay Cab Promise:</strong>
+            <span>Police-verified chauffeurs</span>
+            <span>·</span>
             <span>Pre-trip sanitization</span>
-            <span>•</span>
-            <span>No surge pricing guarantee</span>
+            <span>·</span>
+            <span>No surge pricing</span>
           </div>
-          <span className="text-[11px] font-bold text-[#C25E34] bg-white px-2 py-0.5 rounded shadow-xs">4.9★ Driver Rating</span>
+          <span className="text-[11px] font-bold text-[#C25E34] bg-[#C25E34]/10 px-2.5 py-0.5 rounded-md tabular-nums">
+            4.9★ Fleet Rating
+          </span>
         </div>
 
         {/* MMT FEATURE: Highway Corridor Route Map Preview */}
@@ -458,6 +511,142 @@ function CabListingContent() {
                 Proceed to Book Cab
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cab Passenger & Pickup Details Checkout Modal */}
+      {bookingCabTarget && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 max-h-[92vh] overflow-y-auto border border-slate-200">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-orange-50 text-[#C25E34] px-2 py-0.5 rounded">
+                  {bookingCabTarget.category} · {fromCity} ➔ {toCity}
+                </span>
+                <h3 className="text-lg font-extrabold text-[#0F172A] mt-1">
+                  Confirm Passenger &amp; Pickup Details
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingCabTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {savedTravelersList.length > 0 && (
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                  1-Click Autofill Co-Traveler:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {savedTravelersList.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => {
+                        setCabPassengerName(`${st.firstName} ${st.lastName}`.trim());
+                        if (st.phone) setCabPassengerPhone(st.phone);
+                        if (st.email) setCabPassengerEmail(st.email);
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 hover:border-[#C25E34] cursor-pointer"
+                    >
+                      {st.firstName} {st.lastName}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleConfirmCabCheckout} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Passenger Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Rahul Sharma"
+                  value={cabPassengerName}
+                  onChange={(e) => setCabPassengerName(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 98765 43210"
+                    value={cabPassengerPhone}
+                    onChange={(e) => setCabPassengerPhone(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="traveler@example.com"
+                    value={cabPassengerEmail}
+                    onChange={(e) => setCabPassengerEmail(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Exact Pickup Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cabPickupAddress}
+                  onChange={(e) => setCabPickupAddress(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Drop Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cabDropAddress}
+                  onChange={(e) => setCabDropAddress(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:outline-none focus:border-[#C25E34]"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Est. Payable</span>
+                  <strong className="text-xl font-extrabold text-[#C25E34] tabular-nums">
+                    ₹{(bookingCabTarget.totalEstimatedFare || Math.round((bookingCabTarget.baseFarePerKm || 13) * estimatedDistance + (bookingCabTarget.driverAllowance || 350))).toLocaleString('en-IN')}
+                  </strong>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isBooking}
+                  className="btn-search-gradient px-6 py-2.5 rounded-xl font-bold text-white shadow-md cursor-pointer disabled:opacity-50"
+                >
+                  {isBooking ? 'Confirming...' : 'Pay & Confirm Cab'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

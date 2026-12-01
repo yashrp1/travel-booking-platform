@@ -165,53 +165,52 @@ function HotelListingContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6F8]">
-      <Header activeTab="hotels" onTabChange={(t) => router.push(t === 'cabs' ? '/cabs/listing' : '/')} />
+    <div className="min-h-screen flex flex-col justify-between bg-[#F8FAFC] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
+      <Header activeTab="hotels" />
 
-      {/* Top Sticky Modifier Strip */}
-      <div className="bg-[#18181B] border-b border-blue-900 py-3 text-white sticky top-0 z-30 shadow-md">
+      {/* Enterprise Sticky Search Modifier Strip */}
+      <div className="bg-[#0F172A] border-b border-slate-800 py-3 text-white sticky top-16 sm:top-18 z-30 shadow-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-blue-300 uppercase tracking-wider text-[10px] font-bold">Destination</span>
-              <strong className="text-white text-sm font-black">{destinationParam}</strong>
-            </div>
-            <span className="text-blue-900">|</span>
+          <div className="flex flex-wrap items-center gap-4">
             <div>
-              <span className="text-blue-300 text-[10px] font-bold">Dates</span>
-              <strong className="text-white block">{checkInParam} to {checkOutParam}</strong>
+              <span className="text-slate-400 uppercase tracking-wider text-[10px] font-bold block">Destination</span>
+              <strong className="text-white text-sm font-extrabold">{destinationParam}</strong>
             </div>
-            <span className="text-blue-900">|</span>
+            <span className="text-slate-700 hidden sm:inline">|</span>
             <div>
-              <span className="text-blue-300 text-[10px] font-bold">Guests</span>
-              <strong className="text-white block">{roomsParam} Room • {adultsParam} Adults</strong>
+              <span className="text-slate-400 uppercase tracking-wider text-[10px] font-bold block">Dates</span>
+              <strong className="text-slate-200 tabular-nums">{checkInParam} → {checkOutParam}</strong>
+            </div>
+            <span className="text-slate-700 hidden sm:inline">|</span>
+            <div>
+              <span className="text-slate-400 uppercase tracking-wider text-[10px] font-bold block">Guests</span>
+              <strong className="text-slate-200 tabular-nums">{roomsParam} Room · {adultsParam} Adults</strong>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            {/* MakeMyTrip Feature: Show Prices With Taxes Toggle */}
-            <label className="flex items-center gap-2 cursor-pointer bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-xl border border-white/10 transition-colors">
-              <span className="text-[11px] font-bold text-gray-200">Show Prices with Taxes &amp; Fees</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 cursor-pointer bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-lg border border-white/15 transition-colors">
               <input
                 type="checkbox"
                 checked={showTaxes}
                 onChange={(e) => setShowTaxes(e.target.checked)}
-                className="h-4 w-4 text-[#C25E34] rounded focus:ring-[#C25E34] cursor-pointer"
+                className="h-3.5 w-3.5 accent-[#C25E34] rounded cursor-pointer"
               />
+              <span className="text-[11px] font-bold text-slate-200">Include Taxes &amp; Fees</span>
             </label>
 
-            {/* View on Map Button */}
             <button
+              type="button"
               onClick={() => setIsMapOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#C25E34] text-[#18181B] hover:bg-[#A84F2A] px-3.5 py-1.5 font-bold text-white transition-all shadow-sm cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg bg-[#C25E34] hover:bg-[#A84A24] px-3.5 py-1.5 font-bold text-white transition-all shadow-sm cursor-pointer"
             >
-              <Map className="h-3.5 w-3.5" />
+              <Map aria-hidden="true" className="h-3.5 w-3.5" />
               <span>View on Map</span>
             </button>
 
             <Link
               href="/"
-              className="text-blue-300 hover:text-white underline font-semibold transition-colors"
+              className="px-3 py-1.5 rounded-lg border border-white/20 text-slate-200 hover:bg-white/10 font-semibold transition-colors"
             >
               Modify Search
             </Link>
@@ -220,17 +219,18 @@ function HotelListingContent() {
       </div>
 
       {/* Property Type Category Chips */}
-      <div className="bg-white border-b border-slate-200 py-2.5">
+      <div className="bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-white/10 py-2.5">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto text-xs">
           <span className="text-slate-400 font-bold uppercase text-[10px] mr-1 shrink-0">Stay Type:</span>
           {['ALL', 'RESORT', 'HOMESTAY', 'HOTEL', 'VILLA'].map((type) => (
             <button
               key={type}
+              type="button"
               onClick={() => setSelectedPropertyType(type)}
-              className={`px-3 py-1 rounded-full font-bold transition-all cursor-pointer shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-lg font-bold transition-all cursor-pointer shrink-0 ${
                 selectedPropertyType === type
-                  ? 'bg-[#C25E34] text-[#18181B] text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#0F172A] dark:bg-[#C25E34] text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
               }`}
             >
               {type === 'ALL' ? 'All Accommodations' : type === 'RESORT' ? 'Luxury Resorts' : type === 'HOMESTAY' ? 'Boutique Homestays' : type === 'VILLA' ? 'Private Villas' : '5-Star Hotels'}
@@ -317,10 +317,11 @@ function HotelListingContent() {
                   {[5, 4, 3].map((star) => (
                     <button
                       key={star}
+                      type="button"
                       onClick={() => toggleStar(star)}
                       className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-bold transition-all cursor-pointer ${
                         selectedStars.includes(star)
-                          ? 'bg-[#C25E34] text-[#18181B] text-white shadow-xs'
+                          ? 'bg-[#C25E34] text-white shadow-xs'
                           : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -432,7 +433,7 @@ function HotelListingContent() {
                 <p className="text-xs text-slate-500 mt-1">Try expanding your price range or resetting locality filters.</p>
                 <button
                   onClick={clearAllFilters}
-                  className="mt-4 px-4 py-2 bg-[#C25E34] text-[#18181B] text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-[#A84F2A]"
+                  className="mt-4 px-4 py-2 bg-[#C25E34] text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-[#A84F2A]"
                 >
                   Clear Filters
                 </button>
@@ -581,7 +582,7 @@ function HotelListingContent() {
                       onClick={() => setMapSelectedHotel(h)}
                       className={`px-3 py-1.5 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5 ${
                         mapSelectedHotel?.id === h.id
-                          ? 'bg-[#C25E34] text-[#18181B] text-white scale-105 ring-2 ring-blue-900'
+                          ? 'bg-[#C25E34] text-white scale-105 ring-2 ring-[#0F172A]'
                           : 'bg-white text-slate-800 hover:bg-slate-50'
                       }`}
                     >

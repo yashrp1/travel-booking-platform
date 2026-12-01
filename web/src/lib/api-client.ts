@@ -1,5 +1,24 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://travel-booking-platform-z99z.onrender.com/api/v1';
 
+function getStoredToken(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function getAuthHeaders(tokenKey: 'wanderstay_customer_token' | 'wanderstay_partner_token' | 'wanderstay_admin_token', extraJson = true): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (extraJson) headers['Content-Type'] = 'application/json';
+  const token = getStoredToken(tokenKey);
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export interface DestinationResponse {
   id: string;
   name: string;
@@ -34,6 +53,82 @@ export interface CabQuoteResponse {
 }
 
 export const apiClient = {
+  // --- CUSTOMER AUTH, CO-TRAVELERS & SUPPORT ---
+  async sendOtp(phone: string) {
+    const res = await fetch(`${API_BASE_URL}/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to send verification OTP');
+    }
+    return await res.json();
+  },
+
+  async verifyOtp(payload: { phone: string; otp: string; name?: string; email?: string }) {
+    const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'OTP verification failed');
+    }
+    return await res.json();
+  },
+
+  async getSavedTravelers() {
+    const token = getStoredToken('wanderstay_customer_token');
+    if (!token) return [];
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/travelers`, {
+        headers: getAuthHeaders('wanderstay_customer_token', false),
+      });
+      if (!res.ok) return [];
+      return await res.json();
+    } catch {
+      return [];
+    }
+  },
+
+  async saveTraveler(payload: any) {
+    const token = getStoredToken('wanderstay_customer_token');
+    if (!token) return null;
+    const res = await fetch(`${API_BASE_URL}/auth/travelers`, {
+      method: 'POST',
+      headers: getAuthHeaders('wanderstay_customer_token'),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  },
+
+  async deleteTraveler(id: string) {
+    const token = getStoredToken('wanderstay_customer_token');
+    if (!token) return;
+    await fetch(`${API_BASE_URL}/auth/travelers/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders('wanderstay_customer_token', false),
+    });
+  },
+
+  async createSupportTicket(payload: { subject: string; bookingReference?: string; message: string; email?: string }) {
+    const res = await fetch(`${API_BASE_URL}/auth/support/tickets`, {
+      method: 'POST',
+      headers: getAuthHeaders('wanderstay_customer_token'),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to submit support ticket');
+    }
+    return await res.json();
+  },
+
+  // --- HOTELS DISCOVERY ---
   async getDestinations(query = ''): Promise<DestinationResponse[]> {
     try {
       const res = await fetch(`${API_BASE_URL}/hotels/destinations?query=${encodeURIComponent(query)}`);
@@ -86,7 +181,9 @@ export const apiClient = {
     }
   },
 
+  // --- BOOKINGS & PAYMENTS ---
   async initiateCabBooking(payload: {
+    cabVehicleId?: string;
     cabCategoryId: string;
     tripType: string;
     sourceCity: string;
@@ -104,7 +201,7 @@ export const apiClient = {
   }) {
     const res = await fetch(`${API_BASE_URL}/bookings/cabs/initiate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_customer_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -115,13 +212,24 @@ export const apiClient = {
   },
 
   async listBookings() {
-    try {
-      const res = await fetch(`${API_BASE_URL}/bookings`);
-      if (!res.ok) throw new Error('Failed to list bookings');
-      return await res.json();
-    } catch {
-      return [];
+    const token = getStoredToken('wanderstay_customer_token');
+    if (!token) return [];
+    const res = await fetch(`${API_BASE_URL}/bookings`, {
+      headers: getAuthHeaders('wanderstay_customer_token', false),
+    });
+    if (!res.ok) {
+      if (res.status === 401) return [];
+      throw new Error('Failed to list bookings');
     }
+    return await res.json();
+  },
+
+  async getBookingByReference(reference: string) {
+    const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(reference)}`, {
+      headers: getAuthHeaders('wanderstay_customer_token', false),
+    });
+    if (!res.ok) throw new Error('Booking not found');
+    return await res.json();
   },
 
   async getCabQuote(payload: {
@@ -162,10 +270,13 @@ export const apiClient = {
       companyAddress?: string;
     };
     walletCoinsRedeemed?: number;
+    paymentMode?: string;
+    mealPlan?: string;
+    numberOfRooms?: number;
   }) {
     const res = await fetch(`${API_BASE_URL}/bookings/hotels/initiate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_customer_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -181,36 +292,29 @@ export const apiClient = {
     razorpayPaymentId: string;
     razorpaySignature: string;
   }) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/payments/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error('Failed to verify payment');
-      return await res.json();
-    } catch {
-      return { success: true, bookingReference: payload.bookingReference };
+    const res = await fetch(`${API_BASE_URL}/payments/verify`, {
+      method: 'POST',
+      headers: getAuthHeaders('wanderstay_customer_token'),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Payment verification failed');
     }
+    return await res.json();
   },
 
   async cancelBooking(reference: string, reason?: string) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(reference)}/cancel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason }),
-      });
-      if (!res.ok) throw new Error('Failed to cancel booking');
-      return await res.json();
-    } catch {
-      return {
-        success: true,
-        bookingReference: reference,
-        status: 'CANCELLED',
-        message: 'Refund initiated successfully',
-      };
+    const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(reference)}/cancel`, {
+      method: 'POST',
+      headers: getAuthHeaders('wanderstay_customer_token'),
+      body: JSON.stringify({ reason }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to cancel booking');
     }
+    return await res.json();
   },
 
   async verifyCoupon(payload: { code: string; orderAmount: number; category: string }) {
@@ -246,7 +350,7 @@ export const apiClient = {
   async submitReview(payload: any) {
     const res = await fetch(`${API_BASE_URL}/reviews/submit`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_customer_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -266,7 +370,7 @@ export const apiClient = {
     }
   },
 
-  // --- UNIFIED TRAVEL PARTNER PORTAL (HOTELS / HOMESTAYS / RESORTS & CABS) ---
+  // --- UNIFIED TRAVEL PARTNER PORTAL ---
   async partnerRegister(payload: {
     businessName: string;
     contactName: string;
@@ -302,7 +406,9 @@ export const apiClient = {
 
   async getPartnerProfile(partnerId: string) {
     try {
-      const res = await fetch(`${API_BASE_URL}/partner/profile?partnerId=${encodeURIComponent(partnerId)}`);
+      const res = await fetch(`${API_BASE_URL}/partner/profile?partnerId=${encodeURIComponent(partnerId)}`, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load profile');
       const data = await res.json();
       return data.partner;
@@ -314,7 +420,7 @@ export const apiClient = {
   async updatePartnerServices(partnerId: string, services: ('HOTELS' | 'CABS' | 'BUSES')[]) {
     const res = await fetch(`${API_BASE_URL}/partner/services?partnerId=${encodeURIComponent(partnerId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_partner_token'),
       body: JSON.stringify({ services }),
     });
     if (!res.ok) {
@@ -329,7 +435,9 @@ export const apiClient = {
       const url = partnerId
         ? `${API_BASE_URL}/partner/overview?partnerId=${encodeURIComponent(partnerId)}`
         : `${API_BASE_URL}/partner/overview`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load partner overview');
       const data = await res.json();
       return data.data;
@@ -344,7 +452,7 @@ export const apiClient = {
       : `${API_BASE_URL}/partner/properties`;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_partner_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -359,7 +467,9 @@ export const apiClient = {
       const url = partnerId
         ? `${API_BASE_URL}/partner/properties?partnerId=${encodeURIComponent(partnerId)}`
         : `${API_BASE_URL}/partner/properties`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to fetch partner properties');
       const data = await res.json();
       return data.data || [];
@@ -371,7 +481,7 @@ export const apiClient = {
   async updatePartnerRates(propertyId: string, payload: any) {
     const res = await fetch(`${API_BASE_URL}/partner/properties/${encodeURIComponent(propertyId)}/rates`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_partner_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed to update rates');
@@ -383,7 +493,9 @@ export const apiClient = {
       const url = partnerId
         ? `${API_BASE_URL}/partner/bookings?partnerId=${encodeURIComponent(partnerId)}`
         : `${API_BASE_URL}/partner/bookings`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to fetch partner bookings');
       const data = await res.json();
       return data.data || [];
@@ -396,7 +508,7 @@ export const apiClient = {
   async createOperatorVehicle(payload: any) {
     const res = await fetch(`${API_BASE_URL}/operator/vehicles`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_partner_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -411,7 +523,9 @@ export const apiClient = {
       const url = operatorId
         ? `${API_BASE_URL}/operator/vehicles?operatorId=${encodeURIComponent(operatorId)}`
         : `${API_BASE_URL}/operator/vehicles`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to fetch operator vehicles');
       const data = await res.json();
       return data.data || [];
@@ -430,7 +544,7 @@ export const apiClient = {
       : `${API_BASE_URL}/partner/buses`;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_partner_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
@@ -445,7 +559,9 @@ export const apiClient = {
       const url = partnerId
         ? `${API_BASE_URL}/partner/buses?partnerId=${encodeURIComponent(partnerId)}`
         : `${API_BASE_URL}/partner/buses`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to fetch partner buses');
       const data = await res.json();
       return data.data || [];
@@ -459,7 +575,9 @@ export const apiClient = {
       const url = operatorId
         ? `${API_BASE_URL}/operator/trips?operatorId=${encodeURIComponent(operatorId)}`
         : `${API_BASE_URL}/operator/trips`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: getAuthHeaders('wanderstay_partner_token', false),
+      });
       if (!res.ok) throw new Error('Failed to fetch operator trips');
       const data = await res.json();
       return data.data || [];
@@ -484,7 +602,9 @@ export const apiClient = {
 
   async getAdminOverview() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/overview`);
+      const res = await fetch(`${API_BASE_URL}/admin/overview`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load admin overview');
       const data = await res.json();
       return data.data;
@@ -495,7 +615,9 @@ export const apiClient = {
 
   async getAdminPendingApprovals() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/approvals/pending`);
+      const res = await fetch(`${API_BASE_URL}/admin/approvals/pending`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load pending approvals');
       const data = await res.json();
       return data.data;
@@ -512,7 +634,7 @@ export const apiClient = {
   }) {
     const res = await fetch(`${API_BASE_URL}/admin/approvals/decision`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_admin_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed to submit approval decision');
@@ -521,7 +643,9 @@ export const apiClient = {
 
   async getAdminProperties() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/properties`);
+      const res = await fetch(`${API_BASE_URL}/admin/properties`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load properties');
       const data = await res.json();
       return data.data || [];
@@ -533,6 +657,7 @@ export const apiClient = {
   async toggleAdminProperty(id: string) {
     const res = await fetch(`${API_BASE_URL}/admin/properties/${encodeURIComponent(id)}/toggle`, {
       method: 'POST',
+      headers: getAuthHeaders('wanderstay_admin_token', false),
     });
     if (!res.ok) throw new Error('Failed to toggle property status');
     return await res.json();
@@ -540,7 +665,9 @@ export const apiClient = {
 
   async getAdminVehicles() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/vehicles`);
+      const res = await fetch(`${API_BASE_URL}/admin/vehicles`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load vehicles');
       const data = await res.json();
       return data.data || [];
@@ -552,6 +679,7 @@ export const apiClient = {
   async toggleAdminVehicle(id: string) {
     const res = await fetch(`${API_BASE_URL}/admin/vehicles/${encodeURIComponent(id)}/toggle`, {
       method: 'POST',
+      headers: getAuthHeaders('wanderstay_admin_token', false),
     });
     if (!res.ok) throw new Error('Failed to toggle vehicle status');
     return await res.json();
@@ -559,7 +687,9 @@ export const apiClient = {
 
   async getAdminBookings() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/bookings`);
+      const res = await fetch(`${API_BASE_URL}/admin/bookings`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load bookings');
       const data = await res.json();
       return data.data || [];
@@ -569,14 +699,18 @@ export const apiClient = {
   },
 
   async getBookingInvoice(reference: string) {
-    const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(reference)}/invoice`);
+    const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(reference)}/invoice`, {
+      headers: getAuthHeaders('wanderstay_customer_token', false),
+    });
     if (!res.ok) throw new Error('Failed to fetch invoice');
     return await res.json();
   },
 
   async getAdminCoupons() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/coupons`);
+      const res = await fetch(`${API_BASE_URL}/admin/coupons`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to fetch admin coupons');
       const data = await res.json();
       return data.data || [];
@@ -588,7 +722,7 @@ export const apiClient = {
   async createAdminCoupon(payload: any) {
     const res = await fetch(`${API_BASE_URL}/admin/coupons`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_admin_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed to create coupon');
@@ -626,8 +760,11 @@ export const apiClient = {
     }
   },
 
-  async getBusById(id: string) {
-    const res = await fetch(`${API_BASE_URL}/buses/${encodeURIComponent(id)}`);
+  async getBusById(id: string, travelDate?: string) {
+    const url = travelDate
+      ? `${API_BASE_URL}/buses/${encodeURIComponent(id)}?travelDate=${encodeURIComponent(travelDate)}`
+      : `${API_BASE_URL}/buses/${encodeURIComponent(id)}`;
+    const res = await fetch(url);
     if (!res.ok) throw new Error('Failed to load bus details');
     return await res.json();
   },
@@ -635,16 +772,21 @@ export const apiClient = {
   async initiateBusBooking(payload: any) {
     const res = await fetch(`${API_BASE_URL}/bookings/buses/initiate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_customer_token'),
       body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error('Failed to book bus ticket');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to reserve bus seats');
+    }
     return await res.json();
   },
 
   async getAdminBuses() {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/buses`);
+      const res = await fetch(`${API_BASE_URL}/admin/buses`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
       if (!res.ok) throw new Error('Failed to load admin buses');
       const data = await res.json();
       return data.data || [];
@@ -656,7 +798,7 @@ export const apiClient = {
   async createAdminBus(payload: any) {
     const res = await fetch(`${API_BASE_URL}/admin/buses`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders('wanderstay_admin_token'),
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed to create bus route');
@@ -666,6 +808,7 @@ export const apiClient = {
   async toggleAdminBus(id: string) {
     const res = await fetch(`${API_BASE_URL}/admin/buses/${encodeURIComponent(id)}/toggle`, {
       method: 'POST',
+      headers: getAuthHeaders('wanderstay_admin_token', false),
     });
     if (!res.ok) throw new Error('Failed to toggle bus status');
     return await res.json();
@@ -674,9 +817,9 @@ export const apiClient = {
   async deleteAdminBus(id: string) {
     const res = await fetch(`${API_BASE_URL}/admin/buses/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+      headers: getAuthHeaders('wanderstay_admin_token', false),
     });
     if (!res.ok) throw new Error('Failed to delete bus');
     return await res.json();
   },
-
 };
