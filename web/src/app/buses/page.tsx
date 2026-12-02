@@ -468,11 +468,11 @@ function BusesContent() {
               </div>
             </search>
 
-            {/* POPULAR CORRIDORS QUICK-CHIPS (Fixed from/to mapping + readable contrast) */}
+            {/* POPULAR CORRIDORS QUICK-CHIPS (High-contrast light/dark adaptive pills) */}
             {popularRoutes.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1">
-                  <Sparkles aria-hidden="true" className="w-3 h-3 text-[#E07A4F]" /> Popular Corridors:
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#78716C] dark:text-slate-400 mr-1 flex items-center gap-1">
+                  <Sparkles aria-hidden="true" className="w-3 h-3 text-[#C25E34] dark:text-[#E07A4F]" /> Popular Corridors:
                 </span>
                 {popularRoutes.map((r, idx) => {
                   const origin = r.fromCity || r.from || 'Delhi';
@@ -482,12 +482,12 @@ function BusesContent() {
                       key={idx}
                       type="button"
                       onClick={() => handleSelectRoute(origin, dest)}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#C25E34] text-white text-xs font-semibold transition-all border border-white/15 hover:border-[#C25E34] cursor-pointer flex items-center gap-1.5"
+                      className="group px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 hover:bg-[#C25E34] text-[#1C1917] dark:text-white hover:text-white text-xs font-semibold transition-all border border-[#E2D9CE] dark:border-white/15 hover:border-[#C25E34] shadow-2xs cursor-pointer flex items-center gap-1.5"
                     >
                       <span>{origin}</span>
                       <ArrowRight aria-hidden="true" className="w-3 h-3 opacity-70" />
                       <span>{dest}</span>
-                      <span className="text-[10px] text-amber-300 font-bold ml-1 tabular-nums">
+                      <span className="text-[10px] text-[#C25E34] group-hover:text-amber-100 dark:text-amber-300 font-bold ml-1 tabular-nums">
                         ₹{r.startingFare}+
                       </span>
                     </button>
