@@ -19,7 +19,7 @@ export default function HomePage() {
   return (
     <div
       className={`min-h-screen flex flex-col justify-between transition-colors duration-200 ${
-        isDark ? 'bg-[#0B0F19] text-white' : 'bg-[#F8FAFC] text-[#0F172A]'
+        isDark ? 'bg-[#0B0F19] text-white' : 'bg-[#F6F5F2] text-[#1C1917]'
       }`}
     >
       <Header activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab)} />

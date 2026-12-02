@@ -204,40 +204,40 @@ function CabListingContent() {
     });
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#EEF2F7] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F6F5F2] dark:bg-[#0B0F19] text-[#1C1917] dark:text-white transition-colors duration-200">
       <Header activeTab="cabs" />
 
-      {/* Enterprise Sticky Route Modifier Bar */}
-      <div className="bg-gradient-to-r from-[#13294B] to-[#1E3A63] text-white py-3.5 border-b border-[#264673] sticky top-16 sm:top-18 z-30 shadow-md">
+      {/* Warm Sand Sticky Route Modifier Bar */}
+      <div className="bg-[#F4EFE9] dark:bg-[#111827] text-[#1C1917] dark:text-white py-3.5 border-b border-[#E5DDD2] dark:border-white/10 sticky top-16 sm:top-18 z-30 shadow-2xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
             <div>
-              <span className="text-[10px] uppercase font-bold text-sky-200/80 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-[#78716C] dark:text-slate-400 tracking-wider block">
                 Trip Route ({tripType.replace('_', ' ')})
               </span>
-              <strong className="text-white text-sm sm:text-base font-extrabold tracking-tight">
+              <strong className="text-[#1C1917] dark:text-white text-sm sm:text-base font-extrabold tracking-tight">
                 {fromCity} &rarr; {toCity}
               </strong>
             </div>
 
-            <div className="h-6 w-px bg-white/20 hidden sm:block" />
+            <div className="h-6 w-px bg-[#D6CEC2] dark:bg-white/15 hidden sm:block" />
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-sky-200/80 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-[#78716C] dark:text-slate-400 tracking-wider block">
                 Departure
               </span>
-              <span className="text-slate-100 font-semibold tabular-nums">
+              <span className="text-[#44403C] dark:text-slate-200 font-semibold tabular-nums">
                 {dateParam} at {timeParam}
               </span>
             </div>
 
-            <div className="h-6 w-px bg-white/20 hidden sm:block" />
+            <div className="h-6 w-px bg-[#D6CEC2] dark:bg-white/15 hidden sm:block" />
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-sky-200/80 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-[#78716C] dark:text-slate-400 tracking-wider block">
                 Est. Distance
               </span>
-              <span className="text-emerald-300 font-bold tabular-nums">
+              <span className="text-emerald-700 dark:text-emerald-400 font-bold tabular-nums">
                 ~{estimatedDistance} km
               </span>
             </div>
@@ -255,32 +255,32 @@ function CabListingContent() {
         {isModifyOpen && (
           <form
             onSubmit={handleApplyRouteModify}
-            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 mt-3 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
+            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 mt-3 border-t border-[#E2D9CE] dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
           >
             <div>
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Trip Type</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Trip Type</label>
               <select
                 value={editTripType}
                 onChange={(e) => setEditTripType(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               >
-                <option value="ONE_WAY" className="text-slate-900">Outstation One-Way</option>
-                <option value="ROUND_TRIP" className="text-slate-900">Outstation Round-Trip</option>
-                <option value="AIRPORT" className="text-slate-900">Airport Transfer</option>
+                <option value="ONE_WAY">Outstation One-Way</option>
+                <option value="ROUND_TRIP">Outstation Round-Trip</option>
+                <option value="AIRPORT">Airport Transfer</option>
               </select>
             </div>
             <div className="relative">
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Pickup City</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Pickup City</label>
               <input
                 type="text"
                 required
                 value={editFrom}
                 onChange={(e) => setEditFrom(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               />
             </div>
             <div className="relative">
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Drop City</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Drop City</label>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -290,7 +290,7 @@ function CabListingContent() {
                     setEditTo(tmp);
                   }}
                   title="Swap cities"
-                  className="p-2 rounded-lg bg-white/10 border border-white/20 text-white hover:bg-white/20 cursor-pointer shrink-0"
+                  className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 text-[#44403C] dark:text-slate-300 hover:text-[#C25E34] cursor-pointer shrink-0"
                 >
                   <ArrowRightLeft className="h-3.5 w-3.5" />
                 </button>
@@ -299,29 +299,29 @@ function CabListingContent() {
                   required
                   value={editTo}
                   onChange={(e) => setEditTo(e.target.value)}
-                  className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                  className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Pickup Date</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Pickup Date</label>
               <input
                 type="date"
                 required
                 value={editDate}
                 onChange={(e) => setEditDate(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Pickup Time</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Pickup Time</label>
               <select
                 value={editTime}
                 onChange={(e) => setEditTime(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               >
                 {['06:00 AM', '07:00 AM', '08:00 AM', '09:00 AM', '10:30 AM', '12:00 PM', '02:00 PM', '04:30 PM', '06:00 PM', '08:00 PM'].map((t) => (
-                  <option key={t} value={t} className="text-slate-900">{t}</option>
+                  <option key={t} value={t}>{t}</option>
                 ))}
               </select>
             </div>
@@ -437,8 +437,8 @@ function CabListingContent() {
                 onClick={() => setCategoryFilter(chip.id)}
                 className={`px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer shrink-0 ${
                   categoryFilter === chip.id
-                    ? 'bg-[#0F172A] dark:bg-[#C25E34] text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
+                    ? 'bg-[#C25E34] text-white shadow-xs'
+                    : 'bg-[#F4EFE9] dark:bg-white/5 text-[#44403C] dark:text-slate-300 hover:bg-[#EAE2D7] dark:hover:bg-white/10'
                 }`}
               >
                 {chip.label}
@@ -501,7 +501,7 @@ function CabListingContent() {
                       />
                     </div>
                     <div>
-                      <span className="rounded bg-slate-900 dark:bg-[#C25E34] text-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                      <span className="rounded bg-[#292524] dark:bg-[#C25E34] text-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
                         {cab.category}
                       </span>
                       <h3 className="text-xl font-black text-slate-900 dark:text-white mt-1">

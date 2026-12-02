@@ -325,18 +325,18 @@ function BusesContent() {
         {/* =========================================================================
             1. CLEAN LIGHT/DARK ADAPTIVE BUS SEARCH HEADER
            ========================================================================= */}
-        <section className="relative overflow-hidden pt-8 pb-10 bg-gradient-to-r from-[#13294B] via-[#1B365D] to-[#234575] text-white border-b border-[#264673]">
+        <section className="relative overflow-hidden pt-8 pb-10 bg-gradient-to-br from-[#F4EFE9] via-[#FAF7F2] to-[#EFE8DE] dark:from-[#0F172A] dark:via-[#111827] dark:to-[#0B0F19] text-[#1C1917] dark:text-white border-b border-[#E5DDD2] dark:border-slate-800">
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 border border-white/20 text-sky-100 mb-3">
-                  <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#E07A4F]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#C25E34]/10 dark:bg-white/10 border border-[#C25E34]/25 dark:border-white/20 text-[#C25E34] dark:text-sky-100 mb-3">
+                  <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#C25E34] dark:text-[#E07A4F]" />
                   <span>Intercity Smart Bus Network</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-white">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-[#1C1917] dark:text-white">
                   Book Luxury Intercity Buses across India
                 </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-sky-100/85 max-w-2xl leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-[#57534E] dark:text-sky-100/85 max-w-2xl leading-relaxed">
                   Travel comfortably with top sleeper &amp; Volvo coaches. Zero cancellation shield, live tracking, and instant M-Tickets.
                 </p>
               </div>

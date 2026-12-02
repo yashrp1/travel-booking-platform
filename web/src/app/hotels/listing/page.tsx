@@ -180,44 +180,44 @@ function HotelListingContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#EEF2F7] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F6F5F2] dark:bg-[#0B0F19] text-[#1C1917] dark:text-white transition-colors duration-200">
       <Header activeTab="hotels" />
 
-      {/* Enterprise Sticky Search Modifier Strip */}
-      <div className="bg-gradient-to-r from-[#13294B] to-[#1E3A63] border-b border-[#264673] py-3.5 text-white sticky top-16 sm:top-18 z-30 shadow-md">
+      {/* Warm Sand Sticky Search Modifier Strip */}
+      <div className="bg-[#F4EFE9] dark:bg-[#111827] border-b border-[#E5DDD2] dark:border-white/10 py-3 text-[#1C1917] dark:text-white sticky top-16 sm:top-18 z-30 shadow-2xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-4">
             <div>
-              <span className="text-sky-200/80 uppercase tracking-wider text-[10px] font-bold block">Destination</span>
-              <strong className="text-white text-sm font-extrabold">{destinationParam}</strong>
+              <span className="text-[#78716C] dark:text-slate-400 uppercase tracking-wider text-[10px] font-bold block">Destination</span>
+              <strong className="text-[#1C1917] dark:text-white text-sm font-extrabold">{destinationParam}</strong>
             </div>
-            <span className="text-white/25 hidden sm:inline">|</span>
+            <span className="text-[#D6CEC2] dark:text-white/15 hidden sm:inline">|</span>
             <div>
-              <span className="text-sky-200/80 uppercase tracking-wider text-[10px] font-bold block">Dates</span>
-              <strong className="text-slate-100 tabular-nums">{checkInParam} → {checkOutParam}</strong>
+              <span className="text-[#78716C] dark:text-slate-400 uppercase tracking-wider text-[10px] font-bold block">Dates</span>
+              <strong className="text-[#44403C] dark:text-slate-200 tabular-nums">{checkInParam} → {checkOutParam}</strong>
             </div>
-            <span className="text-white/25 hidden sm:inline">|</span>
+            <span className="text-[#D6CEC2] dark:text-white/15 hidden sm:inline">|</span>
             <div>
-              <span className="text-sky-200/80 uppercase tracking-wider text-[10px] font-bold block">Guests</span>
-              <strong className="text-slate-100 tabular-nums">{roomsParam} Room · {adultsParam} Adults</strong>
+              <span className="text-[#78716C] dark:text-slate-400 uppercase tracking-wider text-[10px] font-bold block">Guests</span>
+              <strong className="text-[#44403C] dark:text-slate-200 tabular-nums">{roomsParam} Room · {adultsParam} Adults</strong>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 cursor-pointer bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-lg border border-white/15 transition-colors">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="flex items-center gap-2 cursor-pointer bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 px-3 py-1.5 rounded-lg border border-[#E2D9CE] dark:border-white/15 transition-colors">
               <input
                 type="checkbox"
                 checked={showTaxes}
                 onChange={(e) => setShowTaxes(e.target.checked)}
                 className="h-3.5 w-3.5 accent-[#C25E34] rounded cursor-pointer"
               />
-              <span className="text-[11px] font-bold text-slate-100">Include Taxes &amp; Fees</span>
+              <span className="text-[11px] font-bold text-[#44403C] dark:text-slate-200">Include Taxes &amp; Fees</span>
             </label>
 
             <button
               type="button"
               onClick={() => setIsMapOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[#C25E34] hover:bg-[#A84A24] px-3.5 py-1.5 font-bold text-white transition-all shadow-sm cursor-pointer"
+              className="flex items-center gap-1.5 rounded-lg bg-[#C25E34] hover:bg-[#A84A24] px-3.5 py-1.5 font-bold text-white transition-all shadow-xs cursor-pointer"
             >
               <Map aria-hidden="true" className="h-3.5 w-3.5" />
               <span>View on Map</span>
@@ -226,7 +226,7 @@ function HotelListingContent() {
             <button
               type="button"
               onClick={() => setIsModifyOpen(!isModifyOpen)}
-              className="px-3 py-1.5 rounded-lg border border-white/25 text-white hover:bg-white/10 font-semibold transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-[#D6CEC2] dark:border-white/20 text-[#1C1917] dark:text-white hover:border-[#C25E34] font-semibold transition-colors cursor-pointer"
             >
               {isModifyOpen ? 'Close Editor' : 'Modify Search'}
             </button>
@@ -236,60 +236,60 @@ function HotelListingContent() {
         {isModifyOpen && (
           <form
             onSubmit={handleModifyHotelSearch}
-            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 mt-3 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
+            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 mt-3 border-t border-[#E2D9CE] dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
           >
             <div className="lg:col-span-2">
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Destination</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Destination</label>
               <input
                 type="text"
                 required
                 value={editDest}
                 onChange={(e) => setEditDest(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Check-in</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Check-in</label>
               <input
                 type="date"
                 required
                 value={editCheckIn}
                 onChange={(e) => setEditCheckIn(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Check-out</label>
+              <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Check-out</label>
               <input
                 type="date"
                 required
                 value={editCheckOut}
                 onChange={(e) => setEditCheckOut(e.target.value)}
-                className="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#E07A4F]"
+                className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-3 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none focus:border-[#C25E34]"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Rooms</label>
+                <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Rooms</label>
                 <select
                   value={editRooms}
                   onChange={(e) => setEditRooms(e.target.value)}
-                  className="w-full rounded-lg bg-white/10 border border-white/20 px-2.5 py-2 text-white font-semibold focus:outline-none"
+                  className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-2.5 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none"
                 >
                   {[1, 2, 3, 4].map((n) => (
-                    <option key={n} value={String(n)} className="text-slate-900">{n} Rm</option>
+                    <option key={n} value={String(n)}>{n} Rm</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-sky-200/80 mb-1">Adults</label>
+                <label className="block text-[10px] font-bold uppercase text-[#78716C] dark:text-slate-400 mb-1">Adults</label>
                 <select
                   value={editAdults}
                   onChange={(e) => setEditAdults(e.target.value)}
-                  className="w-full rounded-lg bg-white/10 border border-white/20 px-2.5 py-2 text-white font-semibold focus:outline-none"
+                  className="w-full rounded-lg bg-white dark:bg-slate-800 border border-[#D6CEC2] dark:border-white/15 px-2.5 py-2 text-[#1C1917] dark:text-white font-semibold focus:outline-none"
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={String(n)} className="text-slate-900">{n} Ad</option>
+                    <option key={n} value={String(n)}>{n} Ad</option>
                   ))}
                 </select>
               </div>
@@ -317,8 +317,8 @@ function HotelListingContent() {
               onClick={() => setSelectedPropertyType(type)}
               className={`px-3.5 py-1.5 rounded-lg font-bold transition-all cursor-pointer shrink-0 ${
                 selectedPropertyType === type
-                  ? 'bg-[#0F172A] dark:bg-[#C25E34] text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
+                  ? 'bg-[#C25E34] text-white shadow-xs'
+                  : 'bg-[#F4EFE9] dark:bg-white/5 text-[#44403C] dark:text-slate-300 hover:bg-[#EAE2D7] dark:hover:bg-white/10'
               }`}
             >
               {type === 'ALL' ? 'All Accommodations' : type === 'RESORT' ? 'Luxury Resorts' : type === 'HOMESTAY' ? 'Boutique Homestays' : type === 'VILLA' ? 'Private Villas' : '5-Star Hotels'}
@@ -501,7 +501,7 @@ function HotelListingContent() {
             <div className="rounded-2xl bg-white px-5 py-3.5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
-                  {destinationParam}: <span className="text-[#C25E34]">{filteredHotels.length} Properties Found</span>
+                  {destinationParam}: <span className="text-[#C25E34]">{filteredHotels.length} {filteredHotels.length === 1 ? 'Property' : 'Properties'} Found</span>
                 </h2>
                 <p className="text-[11px] text-slate-500">Verified hotels, luxury resorts &amp; homestays with instant booking</p>
               </div>
@@ -593,7 +593,7 @@ function HotelListingContent() {
                             {(hotel.userRating >= 4.5 || (hotel.starRating || 5) >= 5) && (
                               <span className="px-2 py-0.5 rounded bg-stone-200/80 text-stone-900 font-black border border-stone-300 flex items-center gap-1">
                                 <ShieldCheck className="h-3 w-3 text-stone-700" />
-                                <span>OASIS ASSURED</span>
+                                <span>WANDERSTAY ASSURED</span>
                               </span>
                             )}
                             {hotel.coupleFriendly && (

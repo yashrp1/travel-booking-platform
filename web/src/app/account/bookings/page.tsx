@@ -212,7 +212,7 @@ export default function MyBookingsPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#EEF2F7] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F6F5F2] dark:bg-[#0B0F19] text-[#1C1917] dark:text-white transition-colors duration-200">
       <Header activeTab="trips" />
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
