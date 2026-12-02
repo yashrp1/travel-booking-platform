@@ -109,21 +109,21 @@ export default function AuthModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">
       <div className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl border border-stone-200">
         {/* Header Banner */}
-        <div className="bg-[#18181B] p-6 text-white relative">
+        <div className="bg-gradient-to-r from-orange-50 via-white to-slate-50 dark:from-[#18181B] dark:to-[#111827] border-b border-slate-200 dark:border-white/10 p-6 text-[#0F172A] dark:text-white relative">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-4 right-4 rounded-full p-1.5 text-slate-500 dark:text-white/70 hover:bg-slate-200/70 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#C25E34]/20 border border-[#C25E34]/40 px-2.5 py-0.5 text-[10px] font-black tracking-widest uppercase text-[#C25E34]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 dark:bg-[#C25E34]/20 border border-orange-200 dark:border-[#C25E34]/40 px-2.5 py-0.5 text-[10px] font-black tracking-widest uppercase text-[#C25E34]">
               <Sparkles className="h-3 w-3" />
               WANDERSTAY PRIVILEGE
             </span>
           </div>
-          <h3 className="text-xl font-bold tracking-tight text-white font-sans">Sign In or Register</h3>
-          <p className="text-xs text-stone-300 mt-1">
+          <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white font-sans">Sign In or Register</h3>
+          <p className="text-xs text-slate-600 dark:text-stone-300 mt-1">
             Unlock lowest rates, instant vouchers &amp; zero-cancellation protection
           </p>
         </div>

@@ -62,23 +62,23 @@ export default function CityPickerModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-fade-in">
       <div className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl border border-stone-900/20">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-stone-200 p-4 bg-[#18181B] text-white">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 p-4 bg-gradient-to-r from-orange-50/70 via-white to-slate-50 dark:from-[#18181B] dark:to-[#111827] text-[#0F172A] dark:text-white">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-[#C25E34]/20 text-[#C25E34]">
+            <div className="p-1.5 rounded-lg bg-orange-100 dark:bg-[#C25E34]/20 text-[#C25E34]">
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold tracking-tight text-white">
+              <h3 className="text-base font-bold tracking-tight text-[#0F172A] dark:text-white">
                 Select Destination, City or Landmark
               </h3>
-              <p className="text-[11px] text-stone-300">
+              <p className="text-[11px] text-slate-500 dark:text-stone-300">
                 Live database destinations from verified partner properties
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-full p-1.5 text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="rounded-full p-1.5 text-slate-500 dark:text-white/70 hover:bg-slate-200/70 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

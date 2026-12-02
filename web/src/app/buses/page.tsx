@@ -323,22 +323,20 @@ function BusesContent() {
 
       <main className="flex-1 pb-16">
         {/* =========================================================================
-            1. ENTERPRISE OBSIDIAN SEARCH HEADER
+            1. CLEAN LIGHT/DARK ADAPTIVE BUS SEARCH HEADER
            ========================================================================= */}
-        <section className="relative overflow-hidden pt-8 pb-10 bg-[#0F172A] text-white border-b border-slate-800">
-          <div className="absolute inset-0 bg-enterprise-grid pointer-events-none opacity-80" />
-
+        <section className="relative overflow-hidden pt-8 pb-10 bg-gradient-to-br from-orange-50/70 via-white to-slate-50 dark:from-[#0F172A] dark:via-[#111827] dark:to-[#0B0F19] text-[#0F172A] dark:text-white border-b border-slate-200 dark:border-slate-800">
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 border border-white/15 text-slate-200 mb-3">
-                  <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#E07A4F]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-orange-100/80 dark:bg-white/10 border border-orange-200 dark:border-white/15 text-[#C25E34] dark:text-slate-200 mb-3">
+                  <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#C25E34] dark:text-[#E07A4F]" />
                   <span>Intercity Smart Bus Network</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-white">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-[#0F172A] dark:text-white">
                   Book Luxury Intercity Buses across India
                 </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
                   Travel comfortably with top sleeper &amp; Volvo coaches. Zero cancellation shield, live tracking, and instant M-Tickets.
                 </p>
               </div>
@@ -346,7 +344,7 @@ function BusesContent() {
 
             {/* ENTERPRISE SEARCH CARD */}
             <search>
-              <div className="p-4 sm:p-5 rounded-2xl bg-white text-[#0F172A] shadow-2xl border border-slate-200/80">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111827] text-[#0F172A] dark:text-white shadow-xl border border-slate-200/90 dark:border-white/15">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-5">
                     <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-800 select-none">
