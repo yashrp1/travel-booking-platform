@@ -27,8 +27,41 @@ import {
   Tag,
   Plus,
   Percent,
+  Menu,
+  X,
+  RefreshCw,
+  Sliders,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+
+function AdminSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C25E34] ${
+        checked ? 'bg-[#C25E34]' : 'bg-slate-300'
+      }`}
+    >
+      <span
+        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+          checked ? 'translate-x-5' : 'translate-x-0'
+        }`}
+      />
+    </button>
+  );
+}
 
 export default function AdminDashboardPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -75,6 +108,7 @@ export default function AdminDashboardPage() {
   });
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [siteConfig, setSiteConfig] = useState<any>({
     brandName: 'WanderStay',
     supportEmail: 'support@wanderstay.com',
@@ -366,141 +400,247 @@ export default function AdminDashboardPage() {
   }
 
   // Authenticated Super Admin Dashboard
+  const navGroups = [
+    {
+      group: 'Operations',
+      items: [
+        { id: 'OVERVIEW', label: 'Executive Overview', icon: BarChart3 },
+        { id: 'APPROVALS', label: 'Approvals Queue', icon: ShieldAlert, badge: pendingApprovals.totalPending },
+        { id: 'BOOKINGS', label: 'Live Bookings', icon: Calendar, count: allBookings.length },
+      ],
+    },
+    {
+      group: 'Supply & Inventory',
+      items: [
+        { id: 'PROPERTIES', label: 'Properties & Stays', icon: Hotel, count: allProperties.length },
+        { id: 'FLEET', label: 'Cab Fleet', icon: Car, count: allVehicles.length },
+        { id: 'BUSES', label: 'Bus Services', icon: Bus, count: allBuses.length },
+      ],
+    },
+    {
+      group: 'Growth & CMS',
+      items: [
+        { id: 'COUPONS', label: 'Promotions & Coupons', icon: Tag, count: coupons.length },
+        { id: 'SITE_CONFIG', label: 'Website Controls', icon: Sliders },
+      ],
+    },
+  ];
+
+  const activeNavTitle =
+    navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Executive Overview';
+
+  const SidebarNavContent = () => (
+    <div className="flex flex-col h-full justify-between">
+      <div>
+        <div className="flex items-center justify-between px-5 h-16 border-b border-white/10">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#C25E34] to-[#E07A4F] flex items-center justify-center shadow-md">
+              <ShieldCheck className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <span className="text-base font-black tracking-tight text-white block leading-none">
+                Wander<span className="text-[#E07A4F]">Stay</span>
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
+                Super Admin
+              </span>
+            </div>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsMobileSidebarOpen(false)}
+            aria-label="Close navigation menu"
+            className="lg:hidden p-1.5 rounded-lg text-stone-400 hover:text-white hover:bg-white/10 cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <nav aria-label="Admin sections" className="p-4 space-y-6">
+          {navGroups.map((group) => (
+            <div key={group.group} className="space-y-1">
+              <span className="px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 block mb-2">
+                {group.group}
+              </span>
+              {group.items.map((item: any) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setIsMobileSidebarOpen(false);
+                    }}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#C25E34] text-white shadow-sm font-bold'
+                        : 'text-stone-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-stone-400'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="bg-amber-400 text-stone-950 px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0">
+                        {item.badge}
+                      </span>
+                    )}
+                    {typeof item.count === 'number' && (
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-stone-300'
+                      }`}>
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      <div className="p-4 border-t border-white/10 space-y-3">
+        <div className="flex items-center gap-2.5 px-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">Chief Operations Officer</p>
+            <p className="text-[10px] text-stone-400 truncate">{email}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-rose-600 px-3 py-2 text-xs font-bold text-white transition-colors cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-[#F4F6F8] text-[#0F172A]">
-      {/* Top Admin Navigation */}
-      <header className="sticky top-0 z-40 bg-[#0F172A] text-[#F4F6F8] shadow-md border-b border-[#3D3532]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#C25E34] via-[#0084FF] to-[#94A3B8] flex items-center justify-center font-black shadow-md">
-                <ShieldCheck className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-lg font-black font-sans font-black tracking-tight text-white">
-                    Wander<span className="text-[#C25E34] italic">Stay</span>
-                  </span>
-                  <span className="rounded bg-[#C25E34] text-[#18181B] px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-white">
-                    SUPER ADMIN
-                  </span>
-                </div>
-                <p className="text-[10px] text-[#94A3B8]">Executive Operations &amp; Marketplace Quality Control</p>
-              </div>
-            </Link>
+    <div className="min-h-screen bg-[#F4F6FA] text-[#0F172A] flex">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 bg-[#1A1615] text-white sticky top-0 h-screen overflow-y-auto border-r border-stone-800">
+        <SidebarNavContent />
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {isMobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={() => setIsMobileSidebarOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#1A1615] text-white h-full overflow-y-auto shadow-2xl">
+            <SidebarNavContent />
+          </aside>
+        </div>
+      )}
+
+      {/* Right Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Clean Slim Top Bar */}
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-[#0F172A] truncate">
+                {activeNavTitle}
+              </h1>
+              <p className="text-[11px] text-slate-500 hidden sm:block">
+                Executive Operations, Inventory &amp; Live Storefront Controls
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs">
-            <div className="hidden sm:flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 border border-[#3D3532] text-[#94A3B8]">
-              <span className="h-2 w-2 rounded-full bg-green-400 animate-pulse"></span>
-              <span>Logged in: <strong className="text-white">Chief Operations Officer</strong></span>
-            </div>
+          <div className="flex items-center gap-2.5 text-xs shrink-0">
+            <button
+              type="button"
+              onClick={() => loadAllAdminData()}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 font-bold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 text-[#C25E34] ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
 
             <Link
               href="/"
               target="_blank"
-              className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 font-bold text-white transition-colors flex items-center gap-1"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 px-3.5 py-2 font-bold text-white transition-colors"
             >
               <span>Live Website</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
-
-            <button
-              onClick={handleLogout}
-              className="rounded-lg bg-red-600/80 hover:bg-red-600 px-3 py-1.5 font-bold text-white transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
-            </button>
           </div>
-        </div>
+        </header>
 
-        {/* Admin Navigation Tabs */}
-        <div className="border-t border-[#3D3532] bg-[#1E1A19]">
-          <div className="mx-auto flex max-w-7xl items-center gap-2 sm:gap-6 px-4 sm:px-6 lg:px-8 py-2 overflow-x-auto">
-            <button
-              onClick={() => setActiveTab('OVERVIEW')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                activeTab === 'OVERVIEW' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              Executive Overview
-            </button>
-            <button
-              onClick={() => setActiveTab('APPROVALS')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'APPROVALS' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              <span>Pending Approvals Queue</span>
-              {pendingApprovals.totalPending > 0 && (
-                <span className="bg-amber-400 text-black px-1.5 py-0.2 rounded-full text-[10px] font-black">
-                  {pendingApprovals.totalPending}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('PROPERTIES')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                activeTab === 'PROPERTIES' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              Properties &amp; Stays Catalog ({allProperties.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('FLEET')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                activeTab === 'FLEET' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              Cab Fleet Catalog ({allVehicles.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('BUSES')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'BUSES' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              <Bus className="h-3.5 w-3.5" />
-              Bus Services Catalog ({allBuses.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('BOOKINGS')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                activeTab === 'BOOKINGS' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              Live Bookings ({allBookings.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('COUPONS')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'COUPONS' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              <Tag className="h-3.5 w-3.5" />
-              <span>Promotions &amp; Coupons ({coupons.length})</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('SITE_CONFIG')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                activeTab === 'SITE_CONFIG' ? 'bg-[#C25E34] text-white' : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Website Controls</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+        {/* Main Container */}
+        <main className="mx-auto max-w-6xl w-full px-4 py-6 sm:px-6 lg:px-8 space-y-6">
         {/* Action Feedback Banner */}
         {actionFeedback && (
-          <div className="p-4 bg-stone-200 border border-stone-300 text-stone-900 rounded-2xl flex items-center gap-3 shadow-md animate-fade-in">
-            <CheckCircle2 className="h-5 w-5 text-amber-500 shrink-0" />
+          <div role="status" className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl flex items-center gap-3 shadow-xs">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
             <p className="text-xs font-bold">{actionFeedback}</p>
+          </div>
+        )}
+
+        {/* Quick Actions Strip on Overview */}
+        {activeTab === 'OVERVIEW' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Quick Actions
+            </span>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setActiveTab('APPROVALS')}
+                className="px-3.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold hover:bg-amber-100 cursor-pointer"
+              >
+                Approvals ({pendingApprovals.totalPending})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('BUSES');
+                  setIsCreateBusOpen(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 cursor-pointer"
+              >
+                + Add Bus Route
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('COUPONS');
+                  setIsCreateCouponOpen(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 cursor-pointer"
+              >
+                + Launch Coupon
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('SITE_CONFIG')}
+                className="px-3.5 py-1.5 rounded-xl bg-[#C25E34] text-white font-bold hover:bg-[#A84A24] cursor-pointer"
+              >
+                Website Controls
+              </button>
+            </div>
           </div>
         )}
 
@@ -1426,11 +1566,10 @@ export default function AdminDashboardPage() {
                       <strong className="text-sm text-[#0F172A] block">{item.label}</strong>
                       <span className="text-xs text-slate-500">{item.desc}</span>
                     </div>
-                    <input
-                      type="checkbox"
+                    <AdminSwitch
                       checked={Boolean(siteConfig[item.key])}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, [item.key]: e.target.checked })}
-                      className="h-5 w-5 accent-[#C25E34] cursor-pointer shrink-0"
+                      onChange={(val) => setSiteConfig({ ...siteConfig, [item.key]: val })}
+                      label={item.label}
                     />
                   </label>
                 ))}
@@ -1453,11 +1592,10 @@ export default function AdminDashboardPage() {
                       <strong className="text-sm text-[#0F172A] block">{item.label}</strong>
                       <span className="text-xs text-slate-500">{item.desc}</span>
                     </div>
-                    <input
-                      type="checkbox"
+                    <AdminSwitch
                       checked={Boolean(siteConfig[item.key])}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, [item.key]: e.target.checked })}
-                      className="h-5 w-5 accent-[#C25E34] cursor-pointer shrink-0"
+                      onChange={(val) => setSiteConfig({ ...siteConfig, [item.key]: val })}
+                      label={item.label}
                     />
                   </label>
                 ))}
@@ -1485,11 +1623,10 @@ export default function AdminDashboardPage() {
                 ].map((item) => (
                   <label key={item.key} className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 hover:border-[#C25E34] cursor-pointer text-xs">
                     <span className="font-bold text-[#0F172A]">{item.label}</span>
-                    <input
-                      type="checkbox"
+                    <AdminSwitch
                       checked={Boolean(siteConfig[item.key])}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, [item.key]: e.target.checked })}
-                      className="h-4 w-4 accent-[#C25E34] cursor-pointer shrink-0"
+                      onChange={(val) => setSiteConfig({ ...siteConfig, [item.key]: val })}
+                      label={item.label}
                     />
                   </label>
                 ))}
@@ -1585,7 +1722,8 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
