@@ -473,3 +473,24 @@ model SupportTicket {
 
   @@map("support_tickets")
 }
+
+model PlatformConfig {
+  id                      String   @id @default("default")
+  enableHotels            Boolean  @default(true) @map("enable_hotels")
+  enableCabs              Boolean  @default(true) @map("enable_cabs")
+  enableBuses             Boolean  @default(true) @map("enable_buses")
+  enableOffers            Boolean  @default(true) @map("enable_offers")
+  showPopularDestinations Boolean  @default(true) @map("show_popular_destinations")
+  showOffersSection       Boolean  @default(true) @map("show_offers_section")
+  showFeaturedHotels      Boolean  @default(true) @map("show_featured_hotels")
+  showCabFleetShowcase    Boolean  @default(true) @map("show_cab_fleet_showcase")
+  showWhyChooseUs         Boolean  @default(true) @map("show_why_choose_us")
+  heroTagline             String   @default("TRAVEL MADE SIMPLE") @map("hero_tagline")
+  heroTitle               String   @default("Discover Stays & Rides for Your Next Journey") @map("hero_title")
+  heroSubtitle            String   @default("Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.") @map("hero_subtitle")
+  announcementText        String   @default("") @map("announcement_text")
+  maintenanceMode         Boolean  @default(false) @map("maintenance_mode")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_configs")
+}

@@ -35,7 +35,7 @@ export default function AdminDashboardPage() {
   const [email, setEmail] = useState('admin@wanderstay.com');
   const [password, setPassword] = useState('SuperAdmin@2026');
   const [loginError, setLoginError] = useState('');
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'APPROVALS' | 'PROPERTIES' | 'FLEET' | 'BUSES' | 'BOOKINGS' | 'COUPONS'>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'APPROVALS' | 'PROPERTIES' | 'FLEET' | 'BUSES' | 'BOOKINGS' | 'COUPONS' | 'SITE_CONFIG'>('OVERVIEW');
 
   // Dashboard Data State
   const [overview, setOverview] = useState<any>(null);
@@ -75,6 +75,24 @@ export default function AdminDashboardPage() {
   });
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [siteConfig, setSiteConfig] = useState<any>({
+    enableHotels: true,
+    enableCabs: true,
+    enableBuses: true,
+    enableOffers: true,
+    showPopularDestinations: true,
+    showOffersSection: true,
+    showFeaturedHotels: true,
+    showCabFleetShowcase: true,
+    showWhyChooseUs: true,
+    heroTagline: 'TRAVEL MADE SIMPLE',
+    heroTitle: 'Discover Stays & Rides for Your Next Journey',
+    heroSubtitle:
+      'Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.',
+    announcementText: '',
+    maintenanceMode: false,
+  });
+  const [savingSiteConfig, setSavingSiteConfig] = useState(false);
 
   // Check saved session or auto-login
   useEffect(() => {
@@ -111,7 +129,7 @@ export default function AdminDashboardPage() {
   const loadAllAdminData = async () => {
     setLoading(true);
     try {
-      const [ov, pending, props, vehs, bks, cps, bss] = await Promise.all([
+      const [ov, pending, props, vehs, bks, cps, bss, cfg] = await Promise.all([
         apiClient.getAdminOverview(),
         apiClient.getAdminPendingApprovals(),
         apiClient.getAdminProperties(),
@@ -119,9 +137,11 @@ export default function AdminDashboardPage() {
         apiClient.getAdminBookings(),
         apiClient.getAdminCoupons(),
         apiClient.getAdminBuses(),
+        apiClient.getAdminSiteConfig().catch(() => null),
       ]);
 
       if (bss) setAllBuses(bss);
+      if (cfg) setSiteConfig(cfg);
 
       if (ov) setOverview(ov);
       if (pending) setPendingApprovals(pending);
@@ -445,6 +465,15 @@ export default function AdminDashboardPage() {
             >
               <Tag className="h-3.5 w-3.5" />
               <span>Promotions &amp; Coupons ({coupons.length})</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('SITE_CONFIG')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                activeTab === 'SITE_CONFIG' ? 'bg-[#C25E34] text-white' : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Website Controls</span>
             </button>
           </div>
         </div>
@@ -1326,6 +1355,156 @@ export default function AdminDashboardPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+        {/* TAB 8: WEBSITE CONTROLS (DYNAMIC STOREFRONT CMS & FEATURE FLAGS) */}
+        {activeTab === 'SITE_CONFIG' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm">
+              <div>
+                <h2 className="text-xl font-black text-[#0F172A]">
+                  Dynamic Website Controls &amp; Feature Flags
+                </h2>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Control which travel modules, home sections, announcement banners, and hero messaging appear live to travelers.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingSiteConfig}
+                onClick={async () => {
+                  setSavingSiteConfig(true);
+                  try {
+                    const res = await apiClient.updateAdminSiteConfig(siteConfig);
+                    if (res?.data) setSiteConfig(res.data);
+                    setActionFeedback(res?.message || 'Website controls published live!');
+                    setTimeout(() => setActionFeedback(null), 4500);
+                  } catch (err: any) {
+                    setActionFeedback(err?.message || 'Failed to save website controls.');
+                    setTimeout(() => setActionFeedback(null), 4500);
+                  } finally {
+                    setSavingSiteConfig(false);
+                  }
+                }}
+                className="btn-search-gradient px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-md cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {savingSiteConfig ? 'Publishing...' : 'Save & Publish Controls'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Service Modules Visibility */}
+              <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm space-y-4">
+                <h3 className="text-base font-black text-[#0F172A] border-b border-slate-100 pb-3">
+                  1. Core Service Modules (Header &amp; Hero Tabs)
+                </h3>
+                {[
+                  { key: 'enableHotels', label: 'Hotels & Stays', desc: 'Show Stays navigation link, search tab, and hotel sections' },
+                  { key: 'enableCabs', label: 'Outstation & Airport Cabs', desc: 'Show Cabs navigation link, search tab, and fleet showcase' },
+                  { key: 'enableBuses', label: 'Intercity Buses', desc: 'Show Buses navigation link and hero search tab' },
+                  { key: 'enableOffers', label: 'Offers & Coupons Page', desc: 'Show Offers navigation link and promo sections' },
+                ].map((item) => (
+                  <label key={item.key} className="flex items-center justify-between gap-4 p-3 rounded-2xl border border-slate-200 hover:border-[#C25E34] cursor-pointer">
+                    <div>
+                      <strong className="text-sm text-[#0F172A] block">{item.label}</strong>
+                      <span className="text-xs text-slate-500">{item.desc}</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(siteConfig[item.key])}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, [item.key]: e.target.checked })}
+                      className="h-5 w-5 accent-[#C25E34] cursor-pointer shrink-0"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              {/* Home Page Sections Visibility */}
+              <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm space-y-4">
+                <h3 className="text-base font-black text-[#0F172A] border-b border-slate-100 pb-3">
+                  2. Home Page Sections Visibility
+                </h3>
+                {[
+                  { key: 'showPopularDestinations', label: 'Popular Destinations Grid', desc: 'Dynamic city tiles based on active partner properties' },
+                  { key: 'showOffersSection', label: 'Offers & Promo Codes Carousel', desc: 'Live coupons showcase on the home page' },
+                  { key: 'showFeaturedHotels', label: 'Featured Hotels & Homestays', desc: 'Database-backed property cards on home page' },
+                  { key: 'showCabFleetShowcase', label: 'Commercial Cab Fleet Showcase', desc: 'Live outstation fleet cards on home page' },
+                  { key: 'showWhyChooseUs', label: 'Why Choose WanderStay', desc: 'Platform trust & value propositions block' },
+                ].map((item) => (
+                  <label key={item.key} className="flex items-center justify-between gap-4 p-3 rounded-2xl border border-slate-200 hover:border-[#C25E34] cursor-pointer">
+                    <div>
+                      <strong className="text-sm text-[#0F172A] block">{item.label}</strong>
+                      <span className="text-xs text-slate-500">{item.desc}</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(siteConfig[item.key])}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, [item.key]: e.target.checked })}
+                      className="h-5 w-5 accent-[#C25E34] cursor-pointer shrink-0"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Hero Copy, Announcement Banner & Maintenance Mode */}
+            <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm space-y-4">
+              <h3 className="text-base font-black text-[#0F172A] border-b border-slate-100 pb-3">
+                3. Storefront Messaging, Announcement Bar &amp; Maintenance
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Hero Tagline Pill</label>
+                  <input
+                    type="text"
+                    value={siteConfig.heroTagline || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, heroTagline: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Top Announcement Banner (leave blank to hide)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Festive Sale: Flat ₹2,000 OFF on resorts with code MMTWELCOME"
+                    value={siteConfig.announcementText || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, announcementText: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block font-bold text-slate-600 mb-1">Hero Main Headline</label>
+                  <input
+                    type="text"
+                    value={siteConfig.heroTitle || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, heroTitle: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block font-bold text-slate-600 mb-1">Hero Subtitle</label>
+                  <textarea
+                    rows={2}
+                    value={siteConfig.heroSubtitle || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, heroSubtitle: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-rose-200 bg-rose-50/50 cursor-pointer">
+                <div>
+                  <strong className="text-sm text-rose-900 block">Maintenance Mode</strong>
+                  <span className="text-xs text-rose-700">Temporarily show a scheduled maintenance screen on the public home page</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(siteConfig.maintenanceMode)}
+                  onChange={(e) => setSiteConfig({ ...siteConfig, maintenanceMode: e.target.checked })}
+                  className="h-5 w-5 accent-rose-600 cursor-pointer shrink-0"
+                />
+              </label>
             </div>
           </div>
         )}

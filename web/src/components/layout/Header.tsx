@@ -20,12 +20,20 @@ import {
 } from 'lucide-react';
 import AuthModal, { CustomerProfile } from '@/components/auth/AuthModal';
 import { useTheme } from '@/context/ThemeContext';
+import { apiClient } from '@/lib/api-client';
 
 export type NavTab = 'hotels' | 'cabs' | 'buses' | 'trips' | 'offers';
 
 interface HeaderProps {
   activeTab: NavTab;
   onTabChange?: (tab: 'hotels' | 'cabs' | 'buses') => void;
+  siteConfig?: {
+    enableHotels?: boolean;
+    enableCabs?: boolean;
+    enableBuses?: boolean;
+    enableOffers?: boolean;
+    announcementText?: string;
+  } | null;
 }
 
 const SUPPORTED_CURRENCIES = [
@@ -36,7 +44,7 @@ const SUPPORTED_CURRENCIES = [
   { code: 'AED', symbol: 'د.إ', label: 'UAE (AED)', flag: '🇦🇪' },
 ];
 
-export default function Header({ activeTab, onTabChange }: HeaderProps) {
+export default function Header({ activeTab, onTabChange, siteConfig: propSiteConfig }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -44,7 +52,19 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
   const [selectedCurrency, setSelectedCurrency] = useState(SUPPORTED_CURRENCIES[0]);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [fetchedConfig, setFetchedConfig] = useState<any>(null);
   const currencyMenuRef = useRef<HTMLDivElement>(null);
+
+  const siteConfig = propSiteConfig || fetchedConfig;
+
+  useEffect(() => {
+    if (!propSiteConfig) {
+      apiClient
+        .getPublicSiteConfig()
+        .then((cfg) => setFetchedConfig(cfg))
+        .catch(() => {});
+    }
+  }, [propSiteConfig]);
 
   useEffect(() => {
     const checkUser = () => {
@@ -129,6 +149,11 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
 
   return (
     <>
+      {siteConfig?.announcementText && (
+        <div className="bg-gradient-to-r from-[#C25E34] to-[#E07A4F] text-white text-center px-4 py-1.5 text-xs font-bold tracking-wide">
+          {siteConfig.announcementText}
+        </div>
+      )}
       <header
         className={`sticky top-0 z-40 w-full transition-colors duration-200 border-b backdrop-blur-md ${
           isDark
@@ -162,71 +187,85 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
           <nav aria-label="Primary" className="hidden md:flex items-center gap-1.5">
             {isHome && onTabChange ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => onTabChange('hotels')}
-                  aria-current={activeTab === 'hotels' ? 'page' : undefined}
-                  className={navLinkClass(activeTab === 'hotels')}
-                >
-                  <Hotel aria-hidden="true" className="h-4 w-4" />
-                  <span>Stays</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onTabChange('cabs')}
-                  aria-current={activeTab === 'cabs' ? 'page' : undefined}
-                  className={navLinkClass(activeTab === 'cabs')}
-                >
-                  <Car aria-hidden="true" className="h-4 w-4" />
-                  <span>Cabs</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onTabChange('buses')}
-                  aria-current={activeTab === 'buses' ? 'page' : undefined}
-                  className={navLinkClass(activeTab === 'buses')}
-                >
-                  <Bus aria-hidden="true" className="h-4 w-4" />
-                  <span>Buses</span>
-                </button>
+                {siteConfig?.enableHotels !== false && (
+                  <button
+                    type="button"
+                    onClick={() => onTabChange('hotels')}
+                    aria-current={activeTab === 'hotels' ? 'page' : undefined}
+                    className={navLinkClass(activeTab === 'hotels')}
+                  >
+                    <Hotel aria-hidden="true" className="h-4 w-4" />
+                    <span>Stays</span>
+                  </button>
+                )}
+                {siteConfig?.enableCabs !== false && (
+                  <button
+                    type="button"
+                    onClick={() => onTabChange('cabs')}
+                    aria-current={activeTab === 'cabs' ? 'page' : undefined}
+                    className={navLinkClass(activeTab === 'cabs')}
+                  >
+                    <Car aria-hidden="true" className="h-4 w-4" />
+                    <span>Cabs</span>
+                  </button>
+                )}
+                {siteConfig?.enableBuses !== false && (
+                  <button
+                    type="button"
+                    onClick={() => onTabChange('buses')}
+                    aria-current={activeTab === 'buses' ? 'page' : undefined}
+                    className={navLinkClass(activeTab === 'buses')}
+                  >
+                    <Bus aria-hidden="true" className="h-4 w-4" />
+                    <span>Buses</span>
+                  </button>
+                )}
               </>
             ) : (
               <>
-                <Link
-                  href="/hotels/listing"
-                  aria-current={activeTab === 'hotels' ? 'page' : undefined}
-                  className={navLinkClass(activeTab === 'hotels')}
-                >
-                  <Hotel aria-hidden="true" className="h-4 w-4" />
-                  <span>Stays</span>
-                </Link>
-                <Link
-                  href="/cabs/listing"
-                  aria-current={activeTab === 'cabs' ? 'page' : undefined}
-                  className={navLinkClass(activeTab === 'cabs')}
-                >
-                  <Car aria-hidden="true" className="h-4 w-4" />
-                  <span>Cabs</span>
-                </Link>
-                <Link
-                  href="/buses"
-                  aria-current={activeTab === 'buses' ? 'page' : undefined}
-                  className={navLinkClass(activeTab === 'buses')}
-                >
-                  <Bus aria-hidden="true" className="h-4 w-4" />
-                  <span>Buses</span>
-                </Link>
+                {siteConfig?.enableHotels !== false && (
+                  <Link
+                    href="/hotels/listing"
+                    aria-current={activeTab === 'hotels' ? 'page' : undefined}
+                    className={navLinkClass(activeTab === 'hotels')}
+                  >
+                    <Hotel aria-hidden="true" className="h-4 w-4" />
+                    <span>Stays</span>
+                  </Link>
+                )}
+                {siteConfig?.enableCabs !== false && (
+                  <Link
+                    href="/cabs/listing"
+                    aria-current={activeTab === 'cabs' ? 'page' : undefined}
+                    className={navLinkClass(activeTab === 'cabs')}
+                  >
+                    <Car aria-hidden="true" className="h-4 w-4" />
+                    <span>Cabs</span>
+                  </Link>
+                )}
+                {siteConfig?.enableBuses !== false && (
+                  <Link
+                    href="/buses"
+                    aria-current={activeTab === 'buses' ? 'page' : undefined}
+                    className={navLinkClass(activeTab === 'buses')}
+                  >
+                    <Bus aria-hidden="true" className="h-4 w-4" />
+                    <span>Buses</span>
+                  </Link>
+                )}
               </>
             )}
 
-            <Link
-              href="/offers"
-              aria-current={activeTab === 'offers' ? 'page' : undefined}
-              className={navLinkClass(activeTab === 'offers')}
-            >
-              <Tag aria-hidden="true" className="h-4 w-4" />
-              <span>Offers</span>
-            </Link>
+            {siteConfig?.enableOffers !== false && (
+              <Link
+                href="/offers"
+                aria-current={activeTab === 'offers' ? 'page' : undefined}
+                className={navLinkClass(activeTab === 'offers')}
+              >
+                <Tag aria-hidden="true" className="h-4 w-4" />
+                <span>Offers</span>
+              </Link>
+            )}
 
             <Link
               href="/account/bookings"

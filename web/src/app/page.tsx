@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '@/components/layout/Header';
 import HeroSearchContainer from '@/components/home/HeroSearchContainer';
 import PopularDestinationsSection from '@/components/home/PopularDestinationsSection';
@@ -10,11 +10,47 @@ import CabFleetShowcase from '@/components/home/CabFleetShowcase';
 import WhyChooseUs from '@/components/home/WhyChooseUs';
 import Footer from '@/components/layout/Footer';
 import { useTheme } from '@/context/ThemeContext';
+import { apiClient } from '@/lib/api-client';
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<'hotels' | 'cabs' | 'buses'>('hotels');
+  const [siteConfig, setSiteConfig] = useState<any>(null);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    apiClient
+      .getPublicSiteConfig()
+      .then((cfg) => {
+        setSiteConfig(cfg);
+        if (cfg) {
+          if (cfg.enableHotels === false && cfg.enableCabs !== false) {
+            setActiveTab('cabs');
+          } else if (cfg.enableHotels === false && cfg.enableCabs === false && cfg.enableBuses !== false) {
+            setActiveTab('buses');
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (siteConfig?.maintenanceMode) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F6FA] dark:bg-[#0B0F19] px-6 text-center">
+        <div className="max-w-md rounded-3xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 p-8 shadow-xl space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full bg-orange-100 text-[#C25E34] text-xs font-extrabold uppercase tracking-wider">
+            Scheduled Maintenance
+          </span>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            WanderStay is Upgrading
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            We are performing scheduled platform maintenance. Existing bookings remain safe and will be back online shortly.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -22,7 +58,7 @@ export default function HomePage() {
         isDark ? 'bg-[#0B0F19] text-white' : 'bg-[#F4F6FA] text-[#0F172A]'
       }`}
     >
-      <Header activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab)} />
+      <Header activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab)} siteConfig={siteConfig} />
 
       <main className="flex-1 pb-16">
         {/* Clean Editorial Travel Hero + Connected Multi-Booking Search Bar */}
@@ -42,7 +78,7 @@ export default function HomePage() {
             )}
             <div
               className={`absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t ${
-                isDark ? 'from-[#0B0F19] to-transparent' : 'from-[#F8FAFC] to-transparent'
+                isDark ? 'from-[#0B0F19] to-transparent' : 'from-[#F4F6FA] to-transparent'
               }`}
             />
           </div>
@@ -51,7 +87,7 @@ export default function HomePage() {
             <div className="text-left">
               <div className="max-w-[640px]">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-white/10 backdrop-blur-xs border border-slate-200/80 dark:border-white/15 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] mb-2.5 font-sans text-[#C25E34]">
-                  TRAVEL MADE SIMPLE
+                  {siteConfig?.heroTagline || 'TRAVEL MADE SIMPLE'}
                 </span>
 
                 <h1
@@ -59,9 +95,7 @@ export default function HomePage() {
                     isDark ? 'text-white' : 'text-[#0F172A]'
                   }`}
                 >
-                  Discover Stays &amp; Rides <br className="hidden sm:inline" />
-                  for Your{' '}
-                  <span className="text-[#C25E34]">Next Journey</span>
+                  {siteConfig?.heroTitle || 'Discover Stays & Rides for Your Next Journey'}
                 </h1>
 
                 <p
@@ -69,16 +103,22 @@ export default function HomePage() {
                     isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}
                 >
-                  Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.
+                  {siteConfig?.heroSubtitle ||
+                    'Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.'}
                 </p>
               </div>
 
-              <div className="mt-5 sm:mt-6 w-full max-w-5xl">
-                <HeroSearchContainer
-                  activeCategory={activeTab}
-                  onCategoryChange={(tab) => setActiveTab(tab)}
-                />
-              </div>
+              {(siteConfig?.enableHotels !== false ||
+                siteConfig?.enableCabs !== false ||
+                siteConfig?.enableBuses !== false) && (
+                <div className="mt-5 sm:mt-6 w-full max-w-5xl">
+                  <HeroSearchContainer
+                    activeCategory={activeTab}
+                    onCategoryChange={(tab) => setActiveTab(tab)}
+                    siteConfig={siteConfig}
+                  />
+                </div>
+              )}
 
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <span className="flex items-center gap-1.5">
@@ -102,22 +142,20 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Popular Destinations */}
-        <div className="pt-2 sm:pt-4">
-          <PopularDestinationsSection />
-        </div>
+        {/* Super Admin Controlled Dynamic Sections */}
+        {siteConfig?.showPopularDestinations !== false && siteConfig?.enableHotels !== false && (
+          <div className="pt-2 sm:pt-4">
+            <PopularDestinationsSection />
+          </div>
+        )}
 
-        {/* Active Offers & Vouchers */}
-        <OffersSection />
+        {siteConfig?.showOffersSection !== false && siteConfig?.enableOffers !== false && <OffersSection />}
 
-        {/* Featured Hotels & Homestays */}
-        <FeaturedHotels />
+        {siteConfig?.showFeaturedHotels !== false && siteConfig?.enableHotels !== false && <FeaturedHotels />}
 
-        {/* Commercial Cab Fleet Showcase */}
-        <CabFleetShowcase />
+        {siteConfig?.showCabFleetShowcase !== false && siteConfig?.enableCabs !== false && <CabFleetShowcase />}
 
-        {/* Why Choose Us */}
-        <WhyChooseUs />
+        {siteConfig?.showWhyChooseUs !== false && <WhyChooseUs />}
       </main>
 
       <Footer />

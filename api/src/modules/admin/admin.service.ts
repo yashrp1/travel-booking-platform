@@ -1,4 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
 import { HotelsService } from '../hotels/hotels.service';
 import { CabsService } from '../cabs/cabs.service';
 import { BusesService } from '../buses/buses.service';
@@ -30,6 +31,7 @@ export class AdminService {
   };
 
   constructor(
+    private readonly prisma: PrismaService,
     private readonly hotelsService: HotelsService,
     private readonly cabsService: CabsService,
     private readonly busesService: BusesService,
@@ -170,5 +172,61 @@ export class AdminService {
 
   async createCoupon(dto: any) {
     return this.couponsService.createCoupon(dto);
+  }
+
+  private defaultSiteConfig() {
+    return {
+      id: 'default',
+      enableHotels: true,
+      enableCabs: true,
+      enableBuses: true,
+      enableOffers: true,
+      showPopularDestinations: true,
+      showOffersSection: true,
+      showFeaturedHotels: true,
+      showCabFleetShowcase: true,
+      showWhyChooseUs: true,
+      heroTagline: 'TRAVEL MADE SIMPLE',
+      heroTitle: 'Discover Stays & Rides for Your Next Journey',
+      heroSubtitle:
+        'Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.',
+      announcementText: '',
+      maintenanceMode: false,
+    };
+  }
+
+  async getSiteConfig() {
+    try {
+      const config = await this.prisma.platformConfig.findUnique({ where: { id: 'default' } });
+      if (config) return config;
+      return await this.prisma.platformConfig.create({ data: { id: 'default' } });
+    } catch {
+      return this.defaultSiteConfig();
+    }
+  }
+
+  async updateSiteConfig(dto: any) {
+    const allowed = {
+      ...(typeof dto.enableHotels === 'boolean' ? { enableHotels: dto.enableHotels } : {}),
+      ...(typeof dto.enableCabs === 'boolean' ? { enableCabs: dto.enableCabs } : {}),
+      ...(typeof dto.enableBuses === 'boolean' ? { enableBuses: dto.enableBuses } : {}),
+      ...(typeof dto.enableOffers === 'boolean' ? { enableOffers: dto.enableOffers } : {}),
+      ...(typeof dto.showPopularDestinations === 'boolean' ? { showPopularDestinations: dto.showPopularDestinations } : {}),
+      ...(typeof dto.showOffersSection === 'boolean' ? { showOffersSection: dto.showOffersSection } : {}),
+      ...(typeof dto.showFeaturedHotels === 'boolean' ? { showFeaturedHotels: dto.showFeaturedHotels } : {}),
+      ...(typeof dto.showCabFleetShowcase === 'boolean' ? { showCabFleetShowcase: dto.showCabFleetShowcase } : {}),
+      ...(typeof dto.showWhyChooseUs === 'boolean' ? { showWhyChooseUs: dto.showWhyChooseUs } : {}),
+      ...(typeof dto.heroTagline === 'string' ? { heroTagline: dto.heroTagline.trim() } : {}),
+      ...(typeof dto.heroTitle === 'string' ? { heroTitle: dto.heroTitle.trim() } : {}),
+      ...(typeof dto.heroSubtitle === 'string' ? { heroSubtitle: dto.heroSubtitle.trim() } : {}),
+      ...(typeof dto.announcementText === 'string' ? { announcementText: dto.announcementText.trim() } : {}),
+      ...(typeof dto.maintenanceMode === 'boolean' ? { maintenanceMode: dto.maintenanceMode } : {}),
+    };
+
+    return this.prisma.platformConfig.upsert({
+      where: { id: 'default' },
+      update: allowed,
+      create: { id: 'default', ...allowed },
+    });
   }
 }

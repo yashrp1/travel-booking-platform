@@ -822,4 +822,55 @@ export const apiClient = {
     if (!res.ok) throw new Error('Failed to delete bus');
     return await res.json();
   },
+
+  // --- PLATFORM SITE CONTROLS (SUPER ADMIN CMS & FEATURE FLAGS) ---
+  async getPublicSiteConfig() {
+    const fallback = {
+      enableHotels: true,
+      enableCabs: true,
+      enableBuses: true,
+      enableOffers: true,
+      showPopularDestinations: true,
+      showOffersSection: true,
+      showFeaturedHotels: true,
+      showCabFleetShowcase: true,
+      showWhyChooseUs: true,
+      heroTagline: 'TRAVEL MADE SIMPLE',
+      heroTitle: 'Discover Stays & Rides for Your Next Journey',
+      heroSubtitle:
+        'Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.',
+      announcementText: '',
+      maintenanceMode: false,
+    };
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/site-config/public`);
+      if (!res.ok) return fallback;
+      const json = await res.json();
+      return json.data || fallback;
+    } catch {
+      return fallback;
+    }
+  },
+
+  async getAdminSiteConfig() {
+    const res = await fetch(`${API_BASE_URL}/admin/site-config`, {
+      headers: getAuthHeaders('wanderstay_admin_token', false),
+    });
+    if (!res.ok) throw new Error('Failed to load site controls');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async updateAdminSiteConfig(payload: any) {
+    const res = await fetch(`${API_BASE_URL}/admin/site-config`, {
+      method: 'PATCH',
+      headers: getAuthHeaders('wanderstay_admin_token'),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to save site controls');
+    }
+    return await res.json();
+  },
 };

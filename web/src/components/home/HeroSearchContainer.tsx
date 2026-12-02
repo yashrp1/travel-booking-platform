@@ -35,11 +35,17 @@ interface RecentSearchItem {
 interface HeroSearchContainerProps {
   activeCategory: 'hotels' | 'cabs' | 'buses';
   onCategoryChange: (cat: 'hotels' | 'cabs' | 'buses') => void;
+  siteConfig?: {
+    enableHotels?: boolean;
+    enableCabs?: boolean;
+    enableBuses?: boolean;
+  } | null;
 }
 
 export default function HeroSearchContainer({
   activeCategory,
   onCategoryChange,
+  siteConfig,
 }: HeroSearchContainerProps) {
   const router = useRouter();
   const { theme } = useTheme();
@@ -179,10 +185,12 @@ export default function HeroSearchContainer({
         {/* Connected MMT / Goibibo Style Category Tabs */}
         <div role="tablist" aria-label="Travel booking services" className="inline-flex items-center gap-1.5 pl-2 -mb-px relative z-20">
           {[
-            { id: 'hotels', label: 'Hotels & Stays', icon: Hotel },
-            { id: 'cabs', label: 'Cabs', icon: Car },
-            { id: 'buses', label: 'Buses', icon: Bus },
-          ].map((tab) => {
+            { id: 'hotels', label: 'Hotels & Stays', icon: Hotel, enabled: siteConfig?.enableHotels !== false },
+            { id: 'cabs', label: 'Cabs', icon: Car, enabled: siteConfig?.enableCabs !== false },
+            { id: 'buses', label: 'Buses', icon: Bus, enabled: siteConfig?.enableBuses !== false },
+          ]
+            .filter((tab) => tab.enabled)
+            .map((tab) => {
             const Icon = tab.icon;
             const active = activeCategory === tab.id;
             return (

@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { AdminLoginDto } from './dto/admin-login.dto';
@@ -187,6 +187,40 @@ export class AdminController {
       success: true,
       data: coupon,
       message: `Promotional coupon "${coupon.code}" created successfully.`,
+    };
+  }
+
+  @Get('site-config/public')
+  async getPublicSiteConfig() {
+    const config = await this.adminService.getSiteConfig();
+    return {
+      success: true,
+      data: config,
+    };
+  }
+
+  @Get('site-config')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  async getAdminSiteConfig() {
+    const config = await this.adminService.getSiteConfig();
+    return {
+      success: true,
+      data: config,
+    };
+  }
+
+  @Patch('site-config')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  async updateAdminSiteConfig(@Body() dto: any) {
+    const config = await this.adminService.updateSiteConfig(dto);
+    return {
+      success: true,
+      data: config,
+      message: 'Website controls & visibility settings published live.',
     };
   }
 }
