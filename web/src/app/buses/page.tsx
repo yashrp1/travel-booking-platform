@@ -325,18 +325,18 @@ function BusesContent() {
         {/* =========================================================================
             1. CLEAN LIGHT/DARK ADAPTIVE BUS SEARCH HEADER
            ========================================================================= */}
-        <section className="relative overflow-hidden pt-8 pb-10 bg-gradient-to-br from-[#F4EFE9] via-[#FAF7F2] to-[#EFE8DE] dark:from-[#0F172A] dark:via-[#111827] dark:to-[#0B0F19] text-[#1C1917] dark:text-white border-b border-[#E5DDD2] dark:border-slate-800">
+        <section className="relative overflow-hidden pt-7 pb-8 bg-gradient-to-b from-[#EEF4FF] via-[#F5F8FF] to-[#F4F6FA] dark:from-[#0F172A] dark:via-[#111827] dark:to-[#0B0F19] text-[#0F172A] dark:text-white border-b border-slate-200/80 dark:border-slate-800">
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#C25E34]/10 dark:bg-white/10 border border-[#C25E34]/25 dark:border-white/20 text-[#C25E34] dark:text-sky-100 mb-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/90 dark:bg-white/10 border border-slate-200 dark:border-white/20 text-[#C25E34] dark:text-sky-100 mb-2.5 shadow-2xs">
                   <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#C25E34] dark:text-[#E07A4F]" />
                   <span>Intercity Smart Bus Network</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-[#1C1917] dark:text-white">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-[#0F172A] dark:text-white">
                   Book Luxury Intercity Buses across India
                 </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#57534E] dark:text-sky-100/85 max-w-2xl leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-sky-100/85 max-w-2xl leading-relaxed">
                   Travel comfortably with top sleeper &amp; Volvo coaches. Zero cancellation shield, live tracking, and instant M-Tickets.
                 </p>
               </div>
@@ -468,13 +468,13 @@ function BusesContent() {
               </div>
             </search>
 
-            {/* POPULAR CORRIDORS QUICK-CHIPS (High-contrast light/dark adaptive pills) */}
+            {/* POPULAR CORRIDORS QUICK-CHIPS (Single clean row, crisp slate-to-copper pills) */}
             {popularRoutes.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#78716C] dark:text-slate-400 mr-1 flex items-center gap-1">
+              <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1 shrink-0">
                   <Sparkles aria-hidden="true" className="w-3 h-3 text-[#C25E34] dark:text-[#E07A4F]" /> Popular Corridors:
                 </span>
-                {popularRoutes.map((r, idx) => {
+                {popularRoutes.slice(0, 5).map((r, idx) => {
                   const origin = r.fromCity || r.from || 'Delhi';
                   const dest = r.toCity || r.to || 'Manali';
                   return (
@@ -482,12 +482,12 @@ function BusesContent() {
                       key={idx}
                       type="button"
                       onClick={() => handleSelectRoute(origin, dest)}
-                      className="group px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 hover:bg-[#C25E34] text-[#1C1917] dark:text-white hover:text-white text-xs font-semibold transition-all border border-[#E2D9CE] dark:border-white/15 hover:border-[#C25E34] shadow-2xs cursor-pointer flex items-center gap-1.5"
+                      className="group px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 hover:bg-[#C25E34] text-[#0F172A] dark:text-white hover:text-white text-xs font-semibold transition-all border border-slate-200 dark:border-white/15 hover:border-[#C25E34] shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                       <span>{origin}</span>
                       <ArrowRight aria-hidden="true" className="w-3 h-3 opacity-70" />
                       <span>{dest}</span>
-                      <span className="text-[10px] text-[#C25E34] group-hover:text-amber-100 dark:text-amber-300 font-bold ml-1 tabular-nums">
+                      <span className="text-[10px] text-[#C25E34] group-hover:text-orange-100 dark:text-amber-300 font-bold ml-1 tabular-nums">
                         ₹{r.startingFare}+
                       </span>
                     </button>

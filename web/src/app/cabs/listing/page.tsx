@@ -204,37 +204,37 @@ function CabListingContent() {
     });
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F6F5F2] dark:bg-[#0B0F19] text-[#1C1917] dark:text-white transition-colors duration-200">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6FA] dark:bg-[#0B0F19] text-[#0F172A] dark:text-white transition-colors duration-200">
       <Header activeTab="cabs" />
 
-      {/* Warm Sand Sticky Route Modifier Bar */}
-      <div className="bg-[#F4EFE9] dark:bg-[#111827] text-[#1C1917] dark:text-white py-3.5 border-b border-[#E5DDD2] dark:border-white/10 sticky top-16 sm:top-18 z-30 shadow-2xs">
+      {/* Crisp Slate-Blue Tinted Sticky Route Modifier Bar */}
+      <div className="bg-[#EEF4FF]/95 dark:bg-[#111827]/95 backdrop-blur-md text-[#0F172A] dark:text-white py-3.5 border-b border-slate-200/90 dark:border-white/10 sticky top-16 sm:top-18 z-30 shadow-2xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
             <div>
-              <span className="text-[10px] uppercase font-bold text-[#78716C] dark:text-slate-400 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                 Trip Route ({tripType.replace('_', ' ')})
               </span>
-              <strong className="text-[#1C1917] dark:text-white text-sm sm:text-base font-extrabold tracking-tight">
+              <strong className="text-[#0F172A] dark:text-white text-sm sm:text-base font-extrabold tracking-tight">
                 {fromCity} &rarr; {toCity}
               </strong>
             </div>
 
-            <div className="h-6 w-px bg-[#D6CEC2] dark:bg-white/15 hidden sm:block" />
+            <div className="h-6 w-px bg-slate-300 dark:bg-white/15 hidden sm:block" />
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-[#78716C] dark:text-slate-400 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                 Departure
               </span>
-              <span className="text-[#44403C] dark:text-slate-200 font-semibold tabular-nums">
+              <span className="text-slate-700 dark:text-slate-200 font-semibold tabular-nums">
                 {dateParam} at {timeParam}
               </span>
             </div>
 
-            <div className="h-6 w-px bg-[#D6CEC2] dark:bg-white/15 hidden sm:block" />
+            <div className="h-6 w-px bg-slate-300 dark:bg-white/15 hidden sm:block" />
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-[#78716C] dark:text-slate-400 tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                 Est. Distance
               </span>
               <span className="text-emerald-700 dark:text-emerald-400 font-bold tabular-nums">
@@ -438,7 +438,7 @@ function CabListingContent() {
                 className={`px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer shrink-0 ${
                   categoryFilter === chip.id
                     ? 'bg-[#C25E34] text-white shadow-xs'
-                    : 'bg-[#F4EFE9] dark:bg-white/5 text-[#44403C] dark:text-slate-300 hover:bg-[#EAE2D7] dark:hover:bg-white/10'
+                    : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
                 }`}
               >
                 {chip.label}
