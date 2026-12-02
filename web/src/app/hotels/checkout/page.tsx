@@ -74,6 +74,17 @@ function HotelCheckoutContent() {
   const roomIdParam = searchParams.get('roomId') || searchParams.get('roomTypeId') || '';
   const priceParam = Number(searchParams.get('price')) || 4500;
   const mealPlanParam = searchParams.get('mealPlan') || 'Free Buffet Breakfast (CP)';
+  const roomsParam = Math.max(1, Number(searchParams.get('rooms')) || 1);
+  const checkInParam = searchParams.get('checkIn') || (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  })();
+  const checkOutParam = searchParams.get('checkOut') || (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 4);
+    return d.toISOString().split('T')[0];
+  })();
 
   const [hotel, setHotel] = useState<any>({
     id: hotelId,
@@ -241,8 +252,8 @@ function HotelCheckoutContent() {
       const booking = await apiClient.initiateBooking({
         hotelId: hotel.id,
         roomTypeId: roomIdParam || hotel.rooms?.[0]?.id || 'room_std',
-        checkInDate: '2026-12-05',
-        checkOutDate: '2026-12-08',
+        checkInDate: checkInParam,
+        checkOutDate: checkOutParam,
         baseAmount: basePrice,
         guestName: `${title} ${firstName} ${lastName}`,
         guestEmail: email,
@@ -260,7 +271,7 @@ function HotelCheckoutContent() {
         walletCoinsRedeemed: redeemWalletCoins ? WALLET_COINS_DISCOUNT : 0,
         paymentMode,
         mealPlan: mealPlanParam,
-        numberOfRooms: 1,
+        numberOfRooms: roomsParam,
       });
 
       // If user chose Pay at Hotel, bypass Razorpay and confirm immediately (MakeMyTrip Feature)

@@ -65,17 +65,39 @@ function BusesContent() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!searchParams.get('date')) {
-      const today = new Date();
-      today.setDate(today.getDate() + 1);
-      setTravelDate(today.toISOString().split('T')[0]);
-    }
-    if (!searchParams.get('returnDate')) {
-      const ret = new Date();
-      ret.setDate(ret.getDate() + 4);
-      setReturnDate(ret.toISOString().split('T')[0]);
-    }
+    const pFrom = searchParams.get('from');
+    const pTo = searchParams.get('to');
+    const pDate = searchParams.get('date');
+    const pTrip = searchParams.get('tripType');
+    const pReturn = searchParams.get('returnDate');
+
+    const effectiveFrom = pFrom || 'New Delhi';
+    const effectiveTo = pTo || 'Manali';
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const effectiveDate = pDate || tomorrow.toISOString().split('T')[0];
+
+    const ret = new Date();
+    ret.setDate(ret.getDate() + 4);
+    const effectiveReturn = pReturn || ret.toISOString().split('T')[0];
+
+    setFromCity(effectiveFrom);
+    setToCity(effectiveTo);
+    setTravelDate(effectiveDate);
+    setTripType(pTrip === 'ROUND_TRIP' ? 'ROUND_TRIP' : 'ONE_WAY');
+    setReturnDate(effectiveReturn);
     setSavedTravelersList(getSavedTravelers());
+
+    setLoading(true);
+    Promise.all([
+      apiClient.searchBuses({ fromCity: effectiveFrom, toCity: effectiveTo, travelDate: effectiveDate }),
+      apiClient.getPopularBusRoutes(),
+    ])
+      .then(([busData, routesData]) => {
+        setBuses(busData && busData.buses ? busData.buses : []);
+        setPopularRoutes(routesData && Array.isArray(routesData) ? routesData : []);
+      })
+      .finally(() => setLoading(false));
   }, [searchParams]);
 
   // Filter States
@@ -101,35 +123,6 @@ function BusesContent() {
   const [contactEmail, setContactEmail] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<any | null>(null);
-
-  useEffect(() => {
-    loadInitialData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const loadInitialData = async () => {
-    setLoading(true);
-    try {
-      const [busData, routesData] = await Promise.all([
-        apiClient.searchBuses({ fromCity, toCity, travelDate }),
-        apiClient.getPopularBusRoutes(),
-      ]);
-
-      if (busData && busData.buses) {
-        setBuses(busData.buses);
-      } else {
-        setBuses([]);
-      }
-      if (Array.isArray(routesData)) {
-        setPopularRoutes(routesData);
-      }
-    } catch (e) {
-      console.error(e);
-      setBuses([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSearch = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();

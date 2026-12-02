@@ -95,6 +95,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
   const handleLogout = () => {
     try {
       localStorage.removeItem('wanderstay_customer_profile');
+      localStorage.removeItem('wanderstay_customer_token');
       window.dispatchEvent(new Event('wanderstay_auth_changed'));
     } catch (e) {
       console.error(e);

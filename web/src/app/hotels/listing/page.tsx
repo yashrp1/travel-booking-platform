@@ -635,7 +635,7 @@ function HotelListingContent() {
                           </div>
 
                           <Link
-                            href={`/hotels/detail/${hotel.id}`}
+                            href={`/hotels/detail/${hotel.id}?checkIn=${encodeURIComponent(checkInParam)}&checkOut=${encodeURIComponent(checkOutParam)}&rooms=${encodeURIComponent(roomsParam)}&adults=${encodeURIComponent(adultsParam)}`}
                             className="btn-search-gradient px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 cursor-pointer"
                           >
                             <span>View Room Plans</span>
@@ -722,7 +722,7 @@ function HotelListingContent() {
                         ₹{mapSelectedHotel.pricePerNight}/night
                       </span>
                       <Link
-                        href={`/hotels/detail/${mapSelectedHotel.id}`}
+                        href={`/hotels/detail/${mapSelectedHotel.id}?checkIn=${encodeURIComponent(checkInParam)}&checkOut=${encodeURIComponent(checkOutParam)}&rooms=${encodeURIComponent(roomsParam)}&adults=${encodeURIComponent(adultsParam)}`}
                         className="btn-search-gradient px-4 py-2 text-white font-bold text-xs rounded-xl cursor-pointer"
                       >
                         Book Stay

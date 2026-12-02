@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -38,7 +38,12 @@ import { apiClient } from '@/lib/api-client';
 function HotelDetailContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const hotelId = params?.id as string;
+  const checkInParam = searchParams.get('checkIn') || '';
+  const checkOutParam = searchParams.get('checkOut') || '';
+  const roomsParam = searchParams.get('rooms') || '1';
+  const adultsParam = searchParams.get('adults') || '2';
 
   const [hotel, setHotel] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -169,10 +174,14 @@ function HotelDetailContent() {
           ? 'Breakfast + Dinner (MAP)'
           : 'Room Only (EP)';
 
+    const dateQs = checkInParam && checkOutParam
+      ? `&checkIn=${encodeURIComponent(checkInParam)}&checkOut=${encodeURIComponent(checkOutParam)}&rooms=${encodeURIComponent(roomsParam)}&adults=${encodeURIComponent(adultsParam)}`
+      : `&rooms=${encodeURIComponent(roomsParam)}&adults=${encodeURIComponent(adultsParam)}`;
+
     router.push(
       `/hotels/checkout?hotelId=${hotel.id}&roomId=${targetRoom.id}&price=${finalPrice}&mealPlan=${encodeURIComponent(
         planLabel
-      )}`
+      )}${dateQs}`
     );
   };
 
