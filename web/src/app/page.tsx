@@ -49,13 +49,13 @@ export default function HomePage() {
 
           <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="text-left">
-              <div className="max-w-[620px]">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] block mb-1.5 font-sans text-[#C25E34]">
+              <div className="max-w-[640px]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-white/10 backdrop-blur-xs border border-slate-200/80 dark:border-white/15 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] mb-2.5 font-sans text-[#C25E34]">
                   TRAVEL MADE SIMPLE
                 </span>
 
                 <h1
-                  className={`text-[30px] sm:text-[38px] lg:text-[44px] font-editorial-serif font-bold tracking-tight leading-[1.08] ${
+                  className={`text-[30px] sm:text-[40px] lg:text-[46px] font-editorial-serif font-bold tracking-tight leading-[1.08] ${
                     isDark ? 'text-white' : 'text-[#0F172A]'
                   }`}
                 >
@@ -65,19 +65,38 @@ export default function HomePage() {
                 </h1>
 
                 <p
-                  className={`mt-2 text-xs sm:text-sm max-w-md font-normal leading-relaxed ${
-                    isDark ? 'text-slate-300' : 'text-slate-600'
+                  className={`mt-2.5 text-xs sm:text-sm max-w-lg font-normal leading-relaxed ${
+                    isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}
                 >
-                  From boutique stays to outstation cabs and express buses — plan your perfect trip, all in one place.
+                  Book verified boutique stays, highway chauffeur cabs, and luxury intercity buses — all in one seamless trip planner.
                 </p>
               </div>
 
-              <div className="mt-5 sm:mt-6 w-full max-w-[920px]">
+              <div className="mt-5 sm:mt-6 w-full max-w-5xl">
                 <HeroSearchContainer
                   activeCategory={activeTab}
                   onCategoryChange={(tab) => setActiveTab(tab)}
                 />
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Instant Confirmation
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C25E34]" />
+                  Zero-Cancellation Protection
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C25E34]" />
+                  SAC 9963/9964 GST Invoices
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  24×7 Traveler Support
+                </span>
               </div>
             </div>
           </div>

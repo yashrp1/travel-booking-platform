@@ -56,6 +56,21 @@ function HotelListingContent() {
   const [selectedLocality, setSelectedLocality] = useState<string>('ALL');
   const [selectedPropertyType, setSelectedPropertyType] = useState<string>('ALL');
   const [mapSelectedHotel, setMapSelectedHotel] = useState<Hotel | null>(null);
+  const [isModifyOpen, setIsModifyOpen] = useState<boolean>(false);
+  const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
+  const [editDest, setEditDest] = useState<string>(destinationParam);
+  const [editCheckIn, setEditCheckIn] = useState<string>(checkInParam);
+  const [editCheckOut, setEditCheckOut] = useState<string>(checkOutParam);
+  const [editRooms, setEditRooms] = useState<string>(roomsParam);
+  const [editAdults, setEditAdults] = useState<string>(adultsParam);
+
+  const handleModifyHotelSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsModifyOpen(false);
+    router.push(
+      `/hotels/listing?destination=${encodeURIComponent(editDest.trim() || destinationParam)}&checkIn=${encodeURIComponent(editCheckIn)}&checkOut=${encodeURIComponent(editCheckOut)}&rooms=${encodeURIComponent(editRooms)}&adults=${encodeURIComponent(editAdults)}`
+    );
+  };
 
   useEffect(() => {
     let active = true;
@@ -208,14 +223,87 @@ function HotelListingContent() {
               <span>View on Map</span>
             </button>
 
-            <Link
-              href="/"
-              className="px-3 py-1.5 rounded-lg border border-white/20 text-slate-200 hover:bg-white/10 font-semibold transition-colors"
+            <button
+              type="button"
+              onClick={() => setIsModifyOpen(!isModifyOpen)}
+              className="px-3 py-1.5 rounded-lg border border-white/20 text-slate-200 hover:bg-white/10 font-semibold transition-colors cursor-pointer"
             >
-              Modify Search
-            </Link>
+              {isModifyOpen ? 'Close Editor' : 'Modify Search'}
+            </button>
           </div>
         </div>
+
+        {isModifyOpen && (
+          <form
+            onSubmit={handleModifyHotelSearch}
+            className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-3 mt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
+          >
+            <div className="lg:col-span-2">
+              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Destination</label>
+              <input
+                type="text"
+                required
+                value={editDest}
+                onChange={(e) => setEditDest(e.target.value)}
+                className="w-full rounded-lg bg-slate-800 border border-white/15 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#C25E34]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Check-in</label>
+              <input
+                type="date"
+                required
+                value={editCheckIn}
+                onChange={(e) => setEditCheckIn(e.target.value)}
+                className="w-full rounded-lg bg-slate-800 border border-white/15 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#C25E34]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Check-out</label>
+              <input
+                type="date"
+                required
+                value={editCheckOut}
+                onChange={(e) => setEditCheckOut(e.target.value)}
+                className="w-full rounded-lg bg-slate-800 border border-white/15 px-3 py-2 text-white font-semibold focus:outline-none focus:border-[#C25E34]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Rooms</label>
+                <select
+                  value={editRooms}
+                  onChange={(e) => setEditRooms(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-white/15 px-2.5 py-2 text-white font-semibold focus:outline-none"
+                >
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n} value={String(n)}>{n} Rm</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Adults</label>
+                <select
+                  value={editAdults}
+                  onChange={(e) => setEditAdults(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-white/15 px-2.5 py-2 text-white font-semibold focus:outline-none"
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={String(n)}>{n} Ad</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="w-full btn-search-gradient rounded-lg py-2 px-4 text-xs font-extrabold uppercase tracking-wider text-white cursor-pointer"
+              >
+                Update Stays
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Property Type Category Chips */}
@@ -241,12 +329,26 @@ function HotelListingContent() {
 
       {/* Main Container */}
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+        <div className="lg:hidden mb-4">
+          <button
+            type="button"
+            onClick={() => setShowMobileFilters(!showMobileFilters)}
+            className="w-full flex items-center justify-between rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/15 px-4 py-3 text-xs font-bold text-slate-800 dark:text-white shadow-2xs cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-[#C25E34]" />
+              <span>{showMobileFilters ? 'Hide Filters' : 'Filter Stays (Price, Locality, Rating)'}</span>
+            </span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${showMobileFilters ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Left Sidebar Filters */}
-          <aside className="w-full lg:w-72 shrink-0 space-y-5">
-            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-xs space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2 font-black text-base text-slate-900">
+          <aside className={`${showMobileFilters ? 'block' : 'hidden'} lg:block w-full lg:w-72 shrink-0 space-y-5 lg:sticky lg:top-24 lg:self-start`}>
+            <div className="rounded-2xl bg-white dark:bg-[#111827] p-5 border border-slate-200 dark:border-white/15 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
+                <div className="flex items-center gap-2 font-black text-base text-slate-900 dark:text-white">
                   <Filter className="h-4 w-4 text-[#C25E34]" />
                   <span>Filters</span>
                 </div>

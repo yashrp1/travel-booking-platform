@@ -269,7 +269,11 @@ export default function HeroSearchContainer({
                     </div>
                   </button>
 
-                  <div className={`hidden lg:block h-10 w-px ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+                  <div className="hidden lg:flex items-center px-1">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${isDark ? 'bg-white/10 text-slate-300' : 'bg-slate-200/70 text-slate-600'}`}>
+                      {Math.max(1, Math.round((checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24)))}N
+                    </span>
+                  </div>
 
                   {/* Check-out */}
                   <button
@@ -524,6 +528,32 @@ export default function HeroSearchContainer({
                     </div>
                   </div>
                 )}
+
+                <div className="flex flex-wrap items-center gap-2 text-xs px-1">
+                  <span className="text-[11px] font-semibold text-slate-400">Popular corridors:</span>
+                  {[
+                    ['New Delhi', 'Agra'],
+                    ['Mumbai', 'Pune'],
+                    ['Bengaluru', 'Mysuru'],
+                    ['Jaipur', 'Udaipur'],
+                  ].map(([f, t]) => (
+                    <button
+                      key={`${f}-${t}`}
+                      type="button"
+                      onClick={() => {
+                        setCabFromCity(f);
+                        setCabToCity(t);
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        isDark
+                          ? 'bg-white/5 border-white/10 text-slate-300 hover:border-white/30'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#C25E34]/50'
+                      }`}
+                    >
+                      {f} → {t}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -654,6 +684,32 @@ export default function HeroSearchContainer({
                     </button>
                   </div>
                 </form>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs px-1">
+                  <span className="text-[11px] font-semibold text-slate-400">Trending routes:</span>
+                  {[
+                    ['New Delhi', 'Manali'],
+                    ['Mumbai', 'Goa'],
+                    ['Bengaluru', 'Hyderabad'],
+                    ['New Delhi', 'Jaipur'],
+                  ].map(([f, t]) => (
+                    <button
+                      key={`${f}-${t}`}
+                      type="button"
+                      onClick={() => {
+                        setBusFromCity(f);
+                        setBusToCity(t);
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        isDark
+                          ? 'bg-white/5 border-white/10 text-slate-300 hover:border-white/30'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#C25E34]/50'
+                      }`}
+                    >
+                      {f} → {t}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
