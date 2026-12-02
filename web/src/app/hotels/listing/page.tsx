@@ -63,6 +63,11 @@ function HotelListingContent() {
   const [editCheckOut, setEditCheckOut] = useState<string>(checkOutParam);
   const [editRooms, setEditRooms] = useState<string>(roomsParam);
   const [editAdults, setEditAdults] = useState<string>(adultsParam);
+  const [siteConfig, setSiteConfig] = useState<any>(null);
+
+  useEffect(() => {
+    apiClient.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
+  }, []);
 
   const handleModifyHotelSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,14 +219,16 @@ function HotelListingContent() {
               <span className="text-[11px] font-bold text-stone-100">Include Taxes &amp; Fees</span>
             </label>
 
-            <button
-              type="button"
-              onClick={() => setIsMapOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[#C25E34] hover:bg-[#A84A24] px-3.5 py-1.5 font-bold text-white transition-all shadow-xs cursor-pointer"
-            >
-              <Map aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>View on Map</span>
-            </button>
+            {siteConfig?.enableRouteMaps !== false && (
+              <button
+                type="button"
+                onClick={() => setIsMapOpen(true)}
+                className="flex items-center gap-1.5 rounded-lg bg-[#C25E34] hover:bg-[#A84A24] px-3.5 py-1.5 font-bold text-white transition-all shadow-xs cursor-pointer"
+              >
+                <Map aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>View on Map</span>
+              </button>
+            )}
 
             <button
               type="button"

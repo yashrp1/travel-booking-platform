@@ -39,6 +39,8 @@ interface HeroSearchContainerProps {
     enableHotels?: boolean;
     enableCabs?: boolean;
     enableBuses?: boolean;
+    enableAirportTransfers?: boolean;
+    enableRoundTripBuses?: boolean;
   } | null;
 }
 
@@ -381,10 +383,12 @@ export default function HeroSearchContainer({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-4 text-xs font-bold px-1">
                   {[
-                    { id: 'ONE_WAY', label: 'Outstation One-Way' },
-                    { id: 'ROUND_TRIP', label: 'Outstation Round-Trip' },
-                    { id: 'AIRPORT', label: 'Airport Pickup & Meet', icon: Plane },
-                  ].map((mode) => (
+                    { id: 'ONE_WAY', label: 'Outstation One-Way', enabled: true },
+                    { id: 'ROUND_TRIP', label: 'Outstation Round-Trip', enabled: true },
+                    { id: 'AIRPORT', label: 'Airport Pickup & Meet', icon: Plane, enabled: siteConfig?.enableAirportTransfers !== false },
+                  ]
+                    .filter((m) => m.enabled)
+                    .map((mode) => (
                     <label key={mode.id} className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                       <input
                         type="radio"
@@ -557,21 +561,23 @@ export default function HeroSearchContainer({
                     />
                     <span>One Way</span>
                   </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="radio"
-                      name="heroBusTripType"
-                      checked={busTripType === 'ROUND_TRIP'}
-                      onChange={() => setBusTripType('ROUND_TRIP')}
-                      className="accent-[#C25E34]"
-                    />
-                    <span className="inline-flex items-center gap-1.5">
-                      <span>Round Trip</span>
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-emerald-600 text-white">
-                        Save 10% Return
+                  {siteConfig?.enableRoundTripBuses !== false && (
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="radio"
+                        name="heroBusTripType"
+                        checked={busTripType === 'ROUND_TRIP'}
+                        onChange={() => setBusTripType('ROUND_TRIP')}
+                        className="accent-[#C25E34]"
+                      />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>Round Trip</span>
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-emerald-600 text-white">
+                          Save 10% Return
+                        </span>
                       </span>
-                    </span>
-                  </label>
+                    </label>
+                  )}
                 </div>
 
                 <form

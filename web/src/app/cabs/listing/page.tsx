@@ -54,6 +54,11 @@ function CabListingContent() {
   const [editTripType, setEditTripType] = useState<string>(tripType);
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'FARE_ASC' | 'FARE_DESC' | 'CAPACITY'>('FARE_ASC');
+  const [siteConfig, setSiteConfig] = useState<any>(null);
+
+  useEffect(() => {
+    apiClient.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
+  }, []);
 
   // Cab Passenger Checkout Modal State
   const [bookingCabTarget, setBookingCabTarget] = useState<any | null>(null);
@@ -266,7 +271,9 @@ function CabListingContent() {
               >
                 <option value="ONE_WAY" className="text-slate-900">Outstation One-Way</option>
                 <option value="ROUND_TRIP" className="text-slate-900">Outstation Round-Trip</option>
-                <option value="AIRPORT" className="text-slate-900">Airport Transfer</option>
+                {siteConfig?.enableAirportTransfers !== false && (
+                  <option value="AIRPORT" className="text-slate-900">Airport Transfer</option>
+                )}
               </select>
             </div>
             <div className="relative">
@@ -388,6 +395,7 @@ function CabListingContent() {
         </div>
 
         {/* MMT FEATURE: Highway Corridor Route Map Preview */}
+        {siteConfig?.enableRouteMaps !== false && (
         <div className="rounded-2xl bg-sky-50/80 dark:bg-[#111827] border border-sky-200/80 dark:border-white/15 overflow-hidden shadow-2xs">
           <div className="p-3.5 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
@@ -418,6 +426,7 @@ function CabListingContent() {
             </div>
           )}
         </div>
+        )}
 
         {/* Fleet Category Filter & Sort Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/15 rounded-2xl p-3.5 shadow-2xs">

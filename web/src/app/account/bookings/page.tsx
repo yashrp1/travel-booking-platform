@@ -45,6 +45,11 @@ export default function MyBookingsPage() {
   const [cancellingRef, setCancellingRef] = useState<string | null>(null);
   const [isSignedIn, setIsSignedIn] = useState<boolean>(false);
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
+  const [siteConfig, setSiteConfig] = useState<any>(null);
+
+  useEffect(() => {
+    apiClient.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
+  }, []);
 
   // Saved Co-Travelers State
   const [savedTravelers, setSavedTravelers] = useState<SavedTraveler[]>([]);
@@ -268,17 +273,19 @@ export default function MyBookingsPage() {
             <span>Intercity Buses ({bookings.filter((b) => b.category === 'BUS').length})</span>
           </button>
 
-          <button
-            onClick={() => setActiveTab('TRAVELERS')}
-            className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer shrink-0 ${
-              activeTab === 'TRAVELERS'
-                ? 'border-[#C25E34] text-[#C25E34]'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            <span>Saved Co-Travelers ({savedTravelers.length})</span>
-          </button>
+          {siteConfig?.enableSavedTravelers !== false && (
+            <button
+              onClick={() => setActiveTab('TRAVELERS')}
+              className={`flex items-center gap-2 pb-3 border-b-2 transition-colors cursor-pointer shrink-0 ${
+                activeTab === 'TRAVELERS'
+                  ? 'border-[#C25E34] text-[#C25E34]'
+                  : 'border-transparent text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              <span>Saved Co-Travelers ({savedTravelers.length})</span>
+            </button>
+          )}
         </div>
 
         {/* VIEW 1: SAVED CO-TRAVELERS MANAGER */}
@@ -717,14 +724,16 @@ export default function MyBookingsPage() {
                           <span>View QR Voucher</span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleOpenInvoice(b.bookingReference)}
-                          className="rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <FileText className="h-3.5 w-3.5 text-[#C25E34]" />
-                          <span>Download Tax Invoice</span>
-                        </button>
+                        {siteConfig?.enableGstInvoicing !== false && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenInvoice(b.bookingReference)}
+                            className="rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <FileText className="h-3.5 w-3.5 text-[#C25E34]" />
+                            <span>Download Tax Invoice</span>
+                          </button>
+                        )}
 
                         {b.status === 'CONFIRMED' && (
                           <button

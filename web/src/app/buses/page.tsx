@@ -63,6 +63,14 @@ function BusesContent() {
   const [savedTravelersList, setSavedTravelersList] = useState<SavedTraveler[]>([]);
   const [saveToProfile, setSaveToProfile] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [siteConfig, setSiteConfig] = useState<any>(null);
+
+  useEffect(() => {
+    apiClient.getPublicSiteConfig().then((cfg) => {
+      setSiteConfig(cfg);
+      if (cfg?.enableRoundTripBuses === false) setTripType('ONE_WAY');
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const pFrom = searchParams.get('from');
@@ -368,21 +376,23 @@ function BusesContent() {
                       <span>One Way</span>
                     </label>
 
-                    <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-800 select-none">
-                      <input
-                        type="radio"
-                        name="busTripType"
-                        checked={tripType === 'ROUND_TRIP'}
-                        onChange={() => setTripType('ROUND_TRIP')}
-                        className="accent-[#C25E34]"
-                      />
-                      <span className="flex items-center gap-1.5">
-                        <span>Round Trip</span>
-                        <span className="bg-emerald-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full">
-                          Save 10% Return
+                    {siteConfig?.enableRoundTripBuses !== false && (
+                      <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-800 select-none">
+                        <input
+                          type="radio"
+                          name="busTripType"
+                          checked={tripType === 'ROUND_TRIP'}
+                          onChange={() => setTripType('ROUND_TRIP')}
+                          className="accent-[#C25E34]"
+                        />
+                        <span className="flex items-center gap-1.5">
+                          <span>Round Trip</span>
+                          <span className="bg-emerald-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full">
+                            Save 10% Return
+                          </span>
                         </span>
-                      </span>
-                    </label>
+                      </label>
+                    )}
                   </div>
 
                   <span className="text-[11px] font-semibold text-slate-500 hidden sm:inline">

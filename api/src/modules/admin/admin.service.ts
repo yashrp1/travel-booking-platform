@@ -177,10 +177,25 @@ export class AdminService {
   private defaultSiteConfig() {
     return {
       id: 'default',
+      brandName: 'WanderStay',
+      supportEmail: 'support@wanderstay.com',
+      supportPhone: '+91 1800-102-9876',
       enableHotels: true,
       enableCabs: true,
       enableBuses: true,
       enableOffers: true,
+      enableMyTrips: true,
+      enableCurrencySelector: true,
+      enableThemeToggle: true,
+      enableAirportTransfers: true,
+      enableRoundTripBuses: true,
+      enableRouteMaps: true,
+      enableZeroCancellation: true,
+      enableWalletCoins: true,
+      enableGstInvoicing: true,
+      enableSavedTravelers: true,
+      enablePayAtHotel: true,
+      enableReviews: true,
       showPopularDestinations: true,
       showOffersSection: true,
       showFeaturedHotels: true,
@@ -206,22 +221,47 @@ export class AdminService {
   }
 
   async updateSiteConfig(dto: any) {
-    const allowed = {
-      ...(typeof dto.enableHotels === 'boolean' ? { enableHotels: dto.enableHotels } : {}),
-      ...(typeof dto.enableCabs === 'boolean' ? { enableCabs: dto.enableCabs } : {}),
-      ...(typeof dto.enableBuses === 'boolean' ? { enableBuses: dto.enableBuses } : {}),
-      ...(typeof dto.enableOffers === 'boolean' ? { enableOffers: dto.enableOffers } : {}),
-      ...(typeof dto.showPopularDestinations === 'boolean' ? { showPopularDestinations: dto.showPopularDestinations } : {}),
-      ...(typeof dto.showOffersSection === 'boolean' ? { showOffersSection: dto.showOffersSection } : {}),
-      ...(typeof dto.showFeaturedHotels === 'boolean' ? { showFeaturedHotels: dto.showFeaturedHotels } : {}),
-      ...(typeof dto.showCabFleetShowcase === 'boolean' ? { showCabFleetShowcase: dto.showCabFleetShowcase } : {}),
-      ...(typeof dto.showWhyChooseUs === 'boolean' ? { showWhyChooseUs: dto.showWhyChooseUs } : {}),
-      ...(typeof dto.heroTagline === 'string' ? { heroTagline: dto.heroTagline.trim() } : {}),
-      ...(typeof dto.heroTitle === 'string' ? { heroTitle: dto.heroTitle.trim() } : {}),
-      ...(typeof dto.heroSubtitle === 'string' ? { heroSubtitle: dto.heroSubtitle.trim() } : {}),
-      ...(typeof dto.announcementText === 'string' ? { announcementText: dto.announcementText.trim() } : {}),
-      ...(typeof dto.maintenanceMode === 'boolean' ? { maintenanceMode: dto.maintenanceMode } : {}),
-    };
+    const boolKeys = [
+      'enableHotels',
+      'enableCabs',
+      'enableBuses',
+      'enableOffers',
+      'enableMyTrips',
+      'enableCurrencySelector',
+      'enableThemeToggle',
+      'enableAirportTransfers',
+      'enableRoundTripBuses',
+      'enableRouteMaps',
+      'enableZeroCancellation',
+      'enableWalletCoins',
+      'enableGstInvoicing',
+      'enableSavedTravelers',
+      'enablePayAtHotel',
+      'enableReviews',
+      'showPopularDestinations',
+      'showOffersSection',
+      'showFeaturedHotels',
+      'showCabFleetShowcase',
+      'showWhyChooseUs',
+      'maintenanceMode',
+    ];
+    const strKeys = [
+      'brandName',
+      'supportEmail',
+      'supportPhone',
+      'heroTagline',
+      'heroTitle',
+      'heroSubtitle',
+      'announcementText',
+    ];
+
+    const allowed: Record<string, any> = {};
+    for (const k of boolKeys) {
+      if (typeof dto[k] === 'boolean') allowed[k] = dto[k];
+    }
+    for (const k of strKeys) {
+      if (typeof dto[k] === 'string') allowed[k] = dto[k].trim();
+    }
 
     return this.prisma.platformConfig.upsert({
       where: { id: 'default' },

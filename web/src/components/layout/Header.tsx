@@ -28,10 +28,14 @@ interface HeaderProps {
   activeTab: NavTab;
   onTabChange?: (tab: 'hotels' | 'cabs' | 'buses') => void;
   siteConfig?: {
+    brandName?: string;
     enableHotels?: boolean;
     enableCabs?: boolean;
     enableBuses?: boolean;
     enableOffers?: boolean;
+    enableMyTrips?: boolean;
+    enableCurrencySelector?: boolean;
+    enableThemeToggle?: boolean;
     announcementText?: string;
   } | null;
 }
@@ -179,7 +183,7 @@ export default function Header({ activeTab, onTabChange, siteConfig: propSiteCon
               </svg>
             </div>
             <span className={`text-xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-[#0F172A]'}`}>
-              WanderStay
+              {siteConfig?.brandName || 'WanderStay'}
             </span>
           </Link>
 
@@ -267,19 +271,22 @@ export default function Header({ activeTab, onTabChange, siteConfig: propSiteCon
               </Link>
             )}
 
-            <Link
-              href="/account/bookings"
-              aria-current={activeTab === 'trips' ? 'page' : undefined}
-              className={navLinkClass(activeTab === 'trips')}
-            >
-              <TicketCheck aria-hidden="true" className="h-4 w-4" />
-              <span>My Trips</span>
-            </Link>
+            {siteConfig?.enableMyTrips !== false && (
+              <Link
+                href="/account/bookings"
+                aria-current={activeTab === 'trips' ? 'page' : undefined}
+                className={navLinkClass(activeTab === 'trips')}
+              >
+                <TicketCheck aria-hidden="true" className="h-4 w-4" />
+                <span>My Trips</span>
+              </Link>
+            )}
           </nav>
 
           {/* Right Traveler Utilities */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Currency Selector */}
+            {siteConfig?.enableCurrencySelector !== false && (
             <div className="relative hidden sm:block" ref={currencyMenuRef}>
               <button
                 type="button"
@@ -327,8 +334,10 @@ export default function Header({ activeTab, onTabChange, siteConfig: propSiteCon
                 </div>
               )}
             </div>
+            )}
 
             {/* Theme Toggle */}
+            {siteConfig?.enableThemeToggle !== false && (
             <button
               type="button"
               onClick={toggleTheme}
@@ -341,6 +350,7 @@ export default function Header({ activeTab, onTabChange, siteConfig: propSiteCon
             >
               {isDark ? <Sun aria-hidden="true" className="h-4 w-4" /> : <Moon aria-hidden="true" className="h-4 w-4" />}
             </button>
+            )}
 
             {/* Sign In / Account Pill */}
             {user ? (

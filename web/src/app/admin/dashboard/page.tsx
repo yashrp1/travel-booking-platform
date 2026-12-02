@@ -76,10 +76,25 @@ export default function AdminDashboardPage() {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [siteConfig, setSiteConfig] = useState<any>({
+    brandName: 'WanderStay',
+    supportEmail: 'support@wanderstay.com',
+    supportPhone: '+91 1800-102-9876',
     enableHotels: true,
     enableCabs: true,
     enableBuses: true,
     enableOffers: true,
+    enableMyTrips: true,
+    enableCurrencySelector: true,
+    enableThemeToggle: true,
+    enableAirportTransfers: true,
+    enableRoundTripBuses: true,
+    enableRouteMaps: true,
+    enableZeroCancellation: true,
+    enableWalletCoins: true,
+    enableGstInvoicing: true,
+    enableSavedTravelers: true,
+    enablePayAtHotel: true,
+    enableReviews: true,
     showPopularDestinations: true,
     showOffersSection: true,
     showFeaturedHotels: true,
@@ -1404,6 +1419,7 @@ export default function AdminDashboardPage() {
                   { key: 'enableCabs', label: 'Outstation & Airport Cabs', desc: 'Show Cabs navigation link, search tab, and fleet showcase' },
                   { key: 'enableBuses', label: 'Intercity Buses', desc: 'Show Buses navigation link and hero search tab' },
                   { key: 'enableOffers', label: 'Offers & Coupons Page', desc: 'Show Offers navigation link and promo sections' },
+                  { key: 'enableMyTrips', label: 'My Trips & Account Portal', desc: 'Show My Trips navigation link in header and footer' },
                 ].map((item) => (
                   <label key={item.key} className="flex items-center justify-between gap-4 p-3 rounded-2xl border border-slate-200 hover:border-[#C25E34] cursor-pointer">
                     <div>
@@ -1448,11 +1464,72 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* Hero Copy, Announcement Banner & Maintenance Mode */}
+            {/* Optional / Extra Features & Utilities */}
             <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm space-y-4">
               <h3 className="text-base font-black text-[#0F172A] border-b border-slate-100 pb-3">
-                3. Storefront Messaging, Announcement Bar &amp; Maintenance
+                3. Extra Features &amp; Checkout Add-ons (Disable Any Unnecessary Feature)
               </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {[
+                  { key: 'enableCurrencySelector', label: 'Currency Switcher (INR/USD)' },
+                  { key: 'enableThemeToggle', label: 'Dark / Light Theme Toggle' },
+                  { key: 'enableAirportTransfers', label: 'Airport Pickup & Meet Tab' },
+                  { key: 'enableRoundTripBuses', label: 'Round-Trip Bus 10% Savings' },
+                  { key: 'enableRouteMaps', label: 'Interactive Route & Hotel Maps' },
+                  { key: 'enableZeroCancellation', label: 'Zero-Cancellation Upsell' },
+                  { key: 'enableWalletCoins', label: 'Wallet Coins Redemption' },
+                  { key: 'enableGstInvoicing', label: 'Corporate GSTIN & Tax Invoices' },
+                  { key: 'enableSavedTravelers', label: 'Saved Co-Travelers Autofill' },
+                  { key: 'enablePayAtHotel', label: 'Pay at Hotel (₹0 Down)' },
+                  { key: 'enableReviews', label: 'Guest Reviews & Ratings' },
+                ].map((item) => (
+                  <label key={item.key} className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 hover:border-[#C25E34] cursor-pointer text-xs">
+                    <span className="font-bold text-[#0F172A]">{item.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(siteConfig[item.key])}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, [item.key]: e.target.checked })}
+                      className="h-4 w-4 accent-[#C25E34] cursor-pointer shrink-0"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Brand Identity, Hero Copy, Support Contact & Maintenance Mode */}
+            <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm space-y-4">
+              <h3 className="text-base font-black text-[#0F172A] border-b border-slate-100 pb-3">
+                4. Brand Identity, Support Contact, Hero Messaging &amp; Maintenance
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Website Brand Name</label>
+                  <input
+                    type="text"
+                    value={siteConfig.brandName || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, brandName: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Support Email</label>
+                  <input
+                    type="email"
+                    value={siteConfig.supportEmail || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, supportEmail: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Support Helpline Phone</label>
+                  <input
+                    type="text"
+                    value={siteConfig.supportPhone || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, supportPhone: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">Hero Tagline Pill</label>

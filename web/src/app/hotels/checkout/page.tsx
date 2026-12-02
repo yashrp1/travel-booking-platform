@@ -157,6 +157,7 @@ function HotelCheckoutContent() {
   const [couponError, setCouponError] = useState('');
   const [isCouponDrawerOpen, setIsCouponDrawerOpen] = useState(false);
   const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
+  const [siteConfig, setSiteConfig] = useState<any>(null);
 
   useEffect(() => {
     apiClient
@@ -167,6 +168,14 @@ function HotelCheckoutContent() {
         }
       })
       .catch(() => setAvailableCoupons([]));
+    apiClient
+      .getPublicSiteConfig()
+      .then((cfg) => {
+        setSiteConfig(cfg);
+        if (cfg?.enableZeroCancellation === false) setZeroCancellationOpted(false);
+        if (cfg?.enablePayAtHotel === false) setPaymentMode('PAY_NOW');
+      })
+      .catch(() => {});
   }, []);
 
   // MMT Feature 5: Travel Wallet Coins
@@ -456,6 +465,7 @@ function HotelCheckoutContent() {
             </div>
 
             {/* MMT FEATURE 1: Zero-Cancellation Protection Add-on */}
+            {siteConfig?.enableZeroCancellation !== false && (
             <div
               className={`rounded-2xl p-5 border transition-all ${
                 zeroCancellationOpted
@@ -504,6 +514,7 @@ function HotelCheckoutContent() {
                 </div>
               </div>
             </div>
+            )}
 
             {/* Guest Form */}
             <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-xs space-y-4">
@@ -672,6 +683,7 @@ function HotelCheckoutContent() {
                 </div>
 
                 {/* MMT FEATURE 3: Corporate GSTIN Invoice Toggle */}
+                {siteConfig?.enableGstInvoicing !== false && (
                 <div className="pt-3 border-t border-slate-100">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -735,6 +747,7 @@ function HotelCheckoutContent() {
                     </div>
                   )}
                 </div>
+                )}
               </form>
             </div>
           </div>
@@ -799,6 +812,7 @@ function HotelCheckoutContent() {
             </div>
 
             {/* MMT FEATURE 5: Travel Wallet Coins Redemption */}
+            {siteConfig?.enableWalletCoins !== false && (
             <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-xs">
               <label className="flex items-start justify-between cursor-pointer">
                 <div className="flex items-start gap-3">
@@ -827,6 +841,7 @@ function HotelCheckoutContent() {
                 />
               </label>
             </div>
+            )}
 
             {/* Price Breakdown Card */}
             <div className="rounded-2xl bg-white p-6 border border-slate-200 shadow-xs space-y-3">
@@ -913,6 +928,7 @@ function HotelCheckoutContent() {
                   </div>
                 </label>
 
+                {siteConfig?.enablePayAtHotel !== false && (
                 <label
                   onClick={() => setPaymentMode('PAY_AT_HOTEL')}
                   className={`flex items-start gap-3 p-3 rounded-xl border text-xs cursor-pointer transition-all ${
@@ -938,6 +954,7 @@ function HotelCheckoutContent() {
                     </p>
                   </div>
                 </label>
+                )}
               </div>
 
               {/* Pay Now or Confirm Button */}
