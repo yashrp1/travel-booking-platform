@@ -18,6 +18,7 @@ import {
   Plane,
 } from 'lucide-react';
 import { Destination } from '@/data/mock-data';
+import { apiClient } from '@/lib/api-client';
 import CityPickerModal from '@/components/home/CityPickerModal';
 import DatePickerModal from '@/components/home/DatePickerModal';
 import GuestsModal from '@/components/home/GuestsModal';
@@ -71,8 +72,9 @@ export default function HeroSearchContainer({
   const [busDate, setBusDate] = useState('2026-12-05');
   const [busReturnDate, setBusReturnDate] = useState('2026-12-08');
 
-  // Recent Searches
+  // Recent Searches & Live Popular Bus Routes
   const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>([]);
+  const [popularBusRoutes, setPopularBusRoutes] = useState<any[]>([]);
 
   // Modal Controllers
   const [isCityModalOpen, setIsCityModalOpen] = useState(false);
@@ -93,16 +95,19 @@ export default function HeroSearchContainer({
       const stored = localStorage.getItem('wanderstay_recent_searches');
       if (stored) {
         setRecentSearches(JSON.parse(stored));
-      } else {
-        setRecentSearches([
-          { destination: 'Goa', checkIn: tomorrow.toISOString().split('T')[0], checkOut: out.toISOString().split('T')[0], rooms: 1, adults: 2 },
-          { destination: 'Manali', checkIn: tomorrow.toISOString().split('T')[0], checkOut: out.toISOString().split('T')[0], rooms: 1, adults: 2 },
-          { destination: 'Jaipur', checkIn: tomorrow.toISOString().split('T')[0], checkOut: out.toISOString().split('T')[0], rooms: 1, adults: 2 },
-        ]);
       }
     } catch (e) {
       console.error(e);
     }
+
+    apiClient
+      .getPopularBusRoutes()
+      .then((routes) => {
+        if (Array.isArray(routes)) {
+          setPopularBusRoutes(routes.slice(0, 4));
+        }
+      })
+      .catch(() => setPopularBusRoutes([]));
   }, []);
 
   const saveRecentSearch = (dest: string, inD: string, outD: string, r: number, a: number) => {
@@ -528,32 +533,6 @@ export default function HeroSearchContainer({
                     </div>
                   </div>
                 )}
-
-                <div className="flex flex-wrap items-center gap-2 text-xs px-1">
-                  <span className="text-[11px] font-semibold text-slate-400">Popular corridors:</span>
-                  {[
-                    ['New Delhi', 'Agra'],
-                    ['Mumbai', 'Pune'],
-                    ['Bengaluru', 'Mysuru'],
-                    ['Jaipur', 'Udaipur'],
-                  ].map(([f, t]) => (
-                    <button
-                      key={`${f}-${t}`}
-                      type="button"
-                      onClick={() => {
-                        setCabFromCity(f);
-                        setCabToCity(t);
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                        isDark
-                          ? 'bg-white/5 border-white/10 text-slate-300 hover:border-white/30'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#C25E34]/50'
-                      }`}
-                    >
-                      {f} → {t}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 
@@ -685,31 +664,33 @@ export default function HeroSearchContainer({
                   </div>
                 </form>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs px-1">
-                  <span className="text-[11px] font-semibold text-slate-400">Trending routes:</span>
-                  {[
-                    ['New Delhi', 'Manali'],
-                    ['Mumbai', 'Goa'],
-                    ['Bengaluru', 'Hyderabad'],
-                    ['New Delhi', 'Jaipur'],
-                  ].map(([f, t]) => (
-                    <button
-                      key={`${f}-${t}`}
-                      type="button"
-                      onClick={() => {
-                        setBusFromCity(f);
-                        setBusToCity(t);
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                        isDark
-                          ? 'bg-white/5 border-white/10 text-slate-300 hover:border-white/30'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#C25E34]/50'
-                      }`}
-                    >
-                      {f} → {t}
-                    </button>
-                  ))}
-                </div>
+                {popularBusRoutes.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs px-1">
+                    <span className="text-[11px] font-semibold text-slate-400">Active routes:</span>
+                    {popularBusRoutes.map((route, idx) => {
+                      const f = route.from || route.fromCity;
+                      const t = route.to || route.toCity;
+                      if (!f || !t) return null;
+                      return (
+                        <button
+                          key={`${f}-${t}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setBusFromCity(f);
+                            setBusToCity(t);
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            isDark
+                              ? 'bg-white/5 border-white/10 text-slate-300 hover:border-white/30'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#C25E34]/50'
+                          }`}
+                        >
+                          {f} → {t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -35,37 +35,6 @@ const SPECIAL_REQUEST_OPTIONS = [
   '🎂 Honeymoon / Anniversary Decor',
 ];
 
-const AVAILABLE_COUPONS = [
-  {
-    code: 'MMTWELCOME',
-    discount: 2000,
-    title: 'First Stay Welcome Voucher',
-    desc: 'Flat ₹2,000 off on all hotels, resorts & homestays',
-    tag: 'MOST POPULAR',
-  },
-  {
-    code: 'LUXURY2000',
-    discount: 2000,
-    title: 'Luxury Collection Privilege',
-    desc: 'Instant ₹2,000 savings on bookings above ₹10,000',
-    tag: 'FEATURED',
-  },
-  {
-    code: 'WEEKENDSTAY',
-    discount: 1200,
-    title: 'Weekend Escape Pass',
-    desc: 'Save ₹1,200 for relaxing Friday-to-Sunday check-ins',
-    tag: 'WEEKEND',
-  },
-  {
-    code: 'BOUTIQUE10',
-    discount: 1500,
-    title: 'Boutique & Homestay Deal',
-    desc: 'Exclusive ₹1,500 rebate on boutique villas and homestays',
-    tag: 'DEAL',
-  },
-];
-
 function HotelCheckoutContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -182,11 +151,23 @@ function HotelCheckoutContent() {
   const [gstinNumber, setGstinNumber] = useState('27AAACT2727Q1ZW');
   const [gstAddress, setGstAddress] = useState('Bandra Kurla Complex, Mumbai, Maharashtra 400051');
 
-  // MMT Feature 4: Coupons & Coupon Drawer
-  const [couponCode, setCouponCode] = useState('MMTWELCOME');
-  const [appliedDiscount, setAppliedDiscount] = useState<number>(2000);
+  // MMT Feature 4: Coupons & Coupon Drawer (Live DB Coupons)
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedDiscount, setAppliedDiscount] = useState<number>(0);
   const [couponError, setCouponError] = useState('');
   const [isCouponDrawerOpen, setIsCouponDrawerOpen] = useState(false);
+  const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
+
+  useEffect(() => {
+    apiClient
+      .getActiveCoupons()
+      .then((list) => {
+        if (Array.isArray(list)) {
+          setAvailableCoupons(list.filter((c: any) => !c.category || c.category === 'ALL' || c.category === 'HOTEL'));
+        }
+      })
+      .catch(() => setAvailableCoupons([]));
+  }, []);
 
   // MMT Feature 5: Travel Wallet Coins
   const [redeemWalletCoins, setRedeemWalletCoins] = useState(false);
@@ -211,16 +192,22 @@ function HotelCheckoutContent() {
     }
   };
 
-  const handleApplyCoupon = (codeToApply?: string) => {
+  const handleApplyCoupon = async (codeToApply?: string) => {
     const code = (codeToApply || couponCode).trim().toUpperCase();
+    if (!code) return;
     setCouponCode(code);
-    const matched = AVAILABLE_COUPONS.find((c) => c.code === code);
-    if (matched) {
-      setAppliedDiscount(matched.discount);
-      setCouponError('');
-      setIsCouponDrawerOpen(false);
-    } else {
-      setCouponError(`Invalid promo code "${code}". Click "View Offers" to choose.`);
+    try {
+      const res = await apiClient.verifyCoupon({ code, orderAmount: basePrice, category: 'HOTEL' });
+      if (res && res.valid && res.discountAmount > 0) {
+        setAppliedDiscount(Number(res.discountAmount));
+        setCouponError('');
+        setIsCouponDrawerOpen(false);
+      } else {
+        setCouponError(res?.message || `Promo code "${code}" is not eligible for this booking.`);
+        setAppliedDiscount(0);
+      }
+    } catch (err: any) {
+      setCouponError(err?.message || `Invalid promo code "${code}". Click "View Offers" to choose.`);
       setAppliedDiscount(0);
     }
   };
@@ -1006,45 +993,55 @@ function HotelCheckoutContent() {
               </div>
 
               <div className="mt-6 space-y-4">
-                {AVAILABLE_COUPONS.map((coupon) => {
-                  const isCurrent = couponCode === coupon.code && appliedDiscount > 0;
-                  return (
-                    <div
-                      key={coupon.code}
-                      className={`p-4 rounded-xl border transition-all ${
-                        isCurrent
-                          ? 'border-[#C25E34] bg-blue-50/50'
-                          : 'border-slate-200 hover:border-[#C25E34] bg-white'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <span className="text-[10px] font-black uppercase tracking-wider bg-slate-900 text-white px-2 py-0.5 rounded">
-                            {coupon.tag}
-                          </span>
-                          <h4 className="font-mono text-sm font-black text-[#C25E34] mt-2">
-                            {coupon.code}
-                          </h4>
-                          <p className="text-xs font-bold text-slate-900 mt-0.5">
-                            {coupon.title}
-                          </p>
-                          <p className="text-[11px] text-slate-500 mt-1">{coupon.desc}</p>
+                {availableCoupons.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-8">
+                    No active hotel promo codes available right now.
+                  </p>
+                ) : (
+                  availableCoupons.map((coupon) => {
+                    const isCurrent = couponCode === coupon.code && appliedDiscount > 0;
+                    const discountText =
+                      coupon.discountType === 'PERCENTAGE' && coupon.discountPercent
+                        ? `${coupon.discountPercent}% OFF${coupon.maxDiscount ? ` (up to ₹${coupon.maxDiscount})` : ''}`
+                        : `Flat ₹${coupon.flatDiscount || 0} OFF`;
+                    return (
+                      <div
+                        key={coupon.code}
+                        className={`p-4 rounded-xl border transition-all ${
+                          isCurrent
+                            ? 'border-[#C25E34] bg-orange-50/40'
+                            : 'border-slate-200 hover:border-[#C25E34] bg-white'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <span className="text-[10px] font-black uppercase tracking-wider bg-slate-900 text-white px-2 py-0.5 rounded">
+                              {coupon.category || 'HOTEL'}
+                            </span>
+                            <h4 className="font-mono text-sm font-black text-[#C25E34] mt-2">
+                              {coupon.code}
+                            </h4>
+                            <p className="text-xs font-bold text-slate-900 mt-0.5">
+                              {discountText}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-1">{coupon.description}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleApplyCoupon(coupon.code)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                              isCurrent
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-[#C25E34] text-white hover:bg-[#A84F2A]'
+                            }`}
+                          >
+                            {isCurrent ? 'Applied' : 'Apply'}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleApplyCoupon(coupon.code)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                            isCurrent
-                              ? 'bg-amber-500 text-white'
-                              : 'bg-[#C25E34] text-[#18181B] text-white hover:bg-[#A84F2A]'
-                          }`}
-                        >
-                          {isCurrent ? 'Applied' : 'Apply'}
-                        </button>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </div>
 

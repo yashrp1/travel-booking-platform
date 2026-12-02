@@ -117,14 +117,10 @@ export class BusesService {
         return Array.from(routeMap.values()).slice(0, 6);
       }
     } catch {
-      // fallback below
+      // return empty when query fails
     }
 
-    return [
-      { from: 'New Delhi', to: 'Manali', startingFare: 1199, duration: '11h 30m', busesAvailable: 0 },
-      { from: 'Mumbai', to: 'Goa', startingFare: 999, duration: '12h 00m', busesAvailable: 0 },
-      { from: 'Bengaluru', to: 'Hyderabad', startingFare: 850, duration: '8h 45m', busesAvailable: 0 },
-    ];
+    return [];
   }
 
   async searchBuses(dto: BusSearchDto) {
