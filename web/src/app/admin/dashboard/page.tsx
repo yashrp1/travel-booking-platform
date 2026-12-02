@@ -109,6 +109,8 @@ export default function AdminDashboardPage() {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [bookingCategoryFilter, setBookingCategoryFilter] = useState<'ALL' | 'HOTEL' | 'CAB' | 'BUS'>('ALL');
+  const [bookingSearch, setBookingSearch] = useState('');
   const [siteConfig, setSiteConfig] = useState<any>({
     brandName: 'WanderStay',
     supportEmail: 'support@wanderstay.com',
@@ -649,54 +651,154 @@ export default function AdminDashboardPage() {
           <div className="space-y-8">
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              <div className="rounded-3xl bg-white border border-[#94A3B8]/40 p-6 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-[#0F172A]/70 font-bold mb-2">
-                  <span>Gross Merchandise Value (GMV)</span>
-                  <TrendingUp className="h-4 w-4 text-amber-500" />
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition-shadow relative overflow-hidden">
+                <div className="flex items-center justify-between text-xs text-slate-500 font-bold mb-2">
+                  <span>Gross Merchandise Value</span>
+                  <div className="h-8 w-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <TrendingUp className="h-4 w-4" />
+                  </div>
                 </div>
-                <div className="text-3xl font-black font-sans font-black text-[#0F172A]">
-                  ₹{(overview?.metrics?.gmv || 18530).toLocaleString('en-IN')}
+                <div className="text-3xl font-black text-[#0F172A] tabular-nums">
+                  ₹{((overview?.metrics?.gmv ?? allBookings.reduce((s, b) => s + Number(b.totalPayable || 0), 0)) || 0).toLocaleString('en-IN')}
                 </div>
-                <span className="text-[11px] text-stone-700 font-bold mt-1 block">Live verified guest bookings</span>
-              </div>
-
-              <div className="rounded-3xl bg-white border border-[#94A3B8]/40 p-6 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-[#0F172A]/70 font-bold mb-2">
-                  <span>Platform Commission (15%)</span>
-                  <CreditCard className="h-4 w-4 text-[#C25E34]" />
-                </div>
-                <div className="text-3xl font-black font-sans font-black text-[#C25E34]">
-                  ₹{(overview?.metrics?.platformCommission || 2780).toLocaleString('en-IN')}
-                </div>
-                <span className="text-[11px] text-[#C25E34] font-bold mt-1 block">Net marketplace take rate</span>
-              </div>
-
-              <div className="rounded-3xl bg-white border border-[#94A3B8]/40 p-6 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-[#0F172A]/70 font-bold mb-2">
-                  <span>Accommodations Registered</span>
-                  <Hotel className="h-4 w-4 text-[#C25E34]" />
-                </div>
-                <div className="text-3xl font-black font-sans font-black text-[#0F172A]">
-                  {allProperties.length} Stays
-                </div>
-                <span className="text-[11px] text-amber-700 font-bold mt-1 block">
-                  {allProperties.filter((p) => p.status === 'ACTIVE').length} Active | {allProperties.filter((p) => p.status === 'PENDING_APPROVAL').length} Pending
+                <span className="text-[11px] text-emerald-700 font-semibold mt-1.5 block">
+                  {allBookings.length} total transactions across services
                 </span>
               </div>
 
-              <div className="rounded-3xl bg-white border border-[#94A3B8]/40 p-6 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-[#0F172A]/70 font-bold mb-2">
-                  <span>Commercial Cabs Registered</span>
-                  <Car className="h-4 w-4 text-[#C25E34]" />
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between text-xs text-slate-500 font-bold mb-2">
+                  <span>Platform Commission (15%)</span>
+                  <div className="h-8 w-8 rounded-xl bg-orange-50 text-[#C25E34] flex items-center justify-center">
+                    <CreditCard className="h-4 w-4" />
+                  </div>
                 </div>
-                <div className="text-3xl font-black font-sans font-black text-[#0F172A]">
-                  {allVehicles.length} Vehicles
+                <div className="text-3xl font-black text-[#C25E34] tabular-nums">
+                  ₹{((overview?.metrics?.platformCommission ?? Math.round(allBookings.reduce((s, b) => s + Number(b.totalPayable || 0), 0) * 0.15)) || 0).toLocaleString('en-IN')}
                 </div>
-                <span className="text-[11px] text-amber-700 font-bold mt-1 block">
-                  {allVehicles.filter((v) => v.status === 'ACTIVE').length} Active | {allVehicles.filter((v) => v.status === 'PENDING_APPROVAL').length} Pending
+                <span className="text-[11px] text-[#C25E34] font-semibold mt-1.5 block">Net marketplace take rate</span>
+              </div>
+
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between text-xs text-slate-500 font-bold mb-2">
+                  <span>Stays &amp; Fleet Supply</span>
+                  <div className="h-8 w-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                    <Hotel className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="text-3xl font-black text-[#0F172A] tabular-nums">
+                  {allProperties.length} <span className="text-base font-bold text-slate-400">/ {allVehicles.length} Cabs</span>
+                </div>
+                <span className="text-[11px] text-slate-600 font-semibold mt-1.5 block">
+                  {allProperties.filter((p) => p.status === 'ACTIVE').length} Active stays · {allVehicles.filter((v) => v.status === 'ACTIVE').length} Active cabs
+                </span>
+              </div>
+
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between text-xs text-slate-500 font-bold mb-2">
+                  <span>Intercity Bus Network</span>
+                  <div className="h-8 w-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                    <Bus className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="text-3xl font-black text-[#0F172A] tabular-nums">
+                  {allBuses.length} Coaches
+                </div>
+                <span className="text-[11px] text-purple-700 font-semibold mt-1.5 block">
+                  {allBuses.filter((b) => b.status === 'ACTIVE').length} Active routes scheduled
                 </span>
               </div>
             </div>
+
+            {/* Graphical Revenue & Booking Category Mix */}
+            {(() => {
+              const catStats = [
+                {
+                  key: 'HOTEL',
+                  label: 'Hotels & Stays',
+                  color: 'bg-sky-500',
+                  pill: 'bg-sky-50 text-sky-700 border-sky-200',
+                  count: allBookings.filter((b) => b.category === 'HOTEL').length,
+                  revenue: allBookings.filter((b) => b.category === 'HOTEL').reduce((s, b) => s + Number(b.totalPayable || 0), 0),
+                },
+                {
+                  key: 'CAB',
+                  label: 'Outstation Cabs',
+                  color: 'bg-amber-500',
+                  pill: 'bg-amber-50 text-amber-800 border-amber-200',
+                  count: allBookings.filter((b) => b.category === 'CAB').length,
+                  revenue: allBookings.filter((b) => b.category === 'CAB').reduce((s, b) => s + Number(b.totalPayable || 0), 0),
+                },
+                {
+                  key: 'BUS',
+                  label: 'Intercity Buses',
+                  color: 'bg-purple-500',
+                  pill: 'bg-purple-50 text-purple-700 border-purple-200',
+                  count: allBookings.filter((b) => b.category === 'BUS').length,
+                  revenue: allBookings.filter((b) => b.category === 'BUS').reduce((s, b) => s + Number(b.totalPayable || 0), 0),
+                },
+              ];
+              const totalRev = Math.max(1, catStats.reduce((s, c) => s + c.revenue, 0));
+              return (
+                <div className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-2xs space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
+                        <BarChart3 className="h-4 w-4 text-[#C25E34]" />
+                        <span>Revenue &amp; Booking Mix by Vertical</span>
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Live GMV contribution across Hotels, Cabs, and Intercity Buses
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-slate-600 tabular-nums">
+                      Total Tracked: ₹{catStats.reduce((s, c) => s + c.revenue, 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+
+                  {/* Stacked Horizontal Mix Bar */}
+                  <div className="h-3.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+                    {catStats.map((c) => {
+                      const pct = Math.round((c.revenue / totalRev) * 100);
+                      if (pct <= 0) return null;
+                      return (
+                        <div
+                          key={c.key}
+                          style={{ width: `${pct}%` }}
+                          className={`${c.color} h-full transition-all duration-500`}
+                          title={`${c.label}: ${pct}%`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {catStats.map((c) => {
+                      const pct = allBookings.length > 0 ? Math.round((c.revenue / totalRev) * 100) : 0;
+                      return (
+                        <div key={c.key} className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-4 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${c.pill}`}>
+                              {c.label}
+                            </span>
+                            <span className="text-xs font-extrabold text-slate-700 tabular-nums">{pct}%</span>
+                          </div>
+                          <div className="text-xl font-black text-[#0F172A] tabular-nums">
+                            ₹{c.revenue.toLocaleString('en-IN')}
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                            <div style={{ width: `${pct}%` }} className={`h-full ${c.color} rounded-full`} />
+                          </div>
+                          <span className="text-[11px] text-slate-500 font-semibold block">
+                            {c.count} {c.count === 1 ? 'booking' : 'bookings'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Quality Inspection Action Card */}
             {pendingApprovals.totalPending > 0 && (
@@ -721,71 +823,63 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* Inventory Breakdown by Category */}
+            {/* Inventory Breakdown by Category with Visual Progress Bars */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="rounded-3xl bg-white border border-[#94A3B8]/40 p-6 shadow-sm">
-                <h3 className="text-sm font-bold text-[#0F172A] mb-4 flex items-center gap-2">
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-2xs space-y-4">
+                <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-[#C25E34]" />
                   <span>Stays Breakdown by Property Type</span>
                 </h3>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Hotels</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allProperties.filter((p) => p.propertyType === 'HOTEL').length}
-                    </strong>
-                  </div>
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Resorts &amp; Spas</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allProperties.filter((p) => p.propertyType === 'RESORT').length}
-                    </strong>
-                  </div>
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Homestays</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allProperties.filter((p) => p.propertyType === 'HOMESTAY').length}
-                    </strong>
-                  </div>
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Luxury Villas</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allProperties.filter((p) => p.propertyType === 'VILLA').length}
-                    </strong>
-                  </div>
+                <div className="space-y-3 text-xs">
+                  {[
+                    { label: 'Hotels', count: allProperties.filter((p) => p.propertyType === 'HOTEL').length, bar: 'bg-[#C25E34]' },
+                    { label: 'Resorts & Spas', count: allProperties.filter((p) => p.propertyType === 'RESORT').length, bar: 'bg-sky-500' },
+                    { label: 'Homestays', count: allProperties.filter((p) => p.propertyType === 'HOMESTAY').length, bar: 'bg-emerald-500' },
+                    { label: 'Luxury Villas', count: allProperties.filter((p) => p.propertyType === 'VILLA').length, bar: 'bg-amber-500' },
+                  ].map((item) => {
+                    const total = Math.max(1, allProperties.length);
+                    const pct = Math.round((item.count / total) * 100);
+                    return (
+                      <div key={item.label} className="space-y-1">
+                        <div className="flex justify-between font-semibold">
+                          <span className="text-slate-600">{item.label}</span>
+                          <span className="font-bold text-[#0F172A] tabular-nums">{item.count} ({pct}%)</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                          <div style={{ width: `${pct}%` }} className={`h-full ${item.bar} rounded-full`} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="rounded-3xl bg-white border border-[#94A3B8]/40 p-6 shadow-sm">
-                <h3 className="text-sm font-bold text-[#0F172A] mb-4 flex items-center gap-2">
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-2xs space-y-4">
+                <h3 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
                   <Car className="h-4 w-4 text-[#C25E34]" />
                   <span>Fleet Breakdown by Vehicle Class</span>
                 </h3>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Sedan (Dzire / Etios)</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allVehicles.filter((v) => v.category === 'SEDAN').length}
-                    </strong>
-                  </div>
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">SUV / Innova Crysta</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allVehicles.filter((v) => v.category === 'SUV' || v.category === 'INNOVA_CRYSTA').length}
-                    </strong>
-                  </div>
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Luxury (Mercedes / Audi)</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allVehicles.filter((v) => v.category === 'LUXURY_MERCEDES' || v.category === 'LUXURY').length}
-                    </strong>
-                  </div>
-                  <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#94A3B8]/30">
-                    <span className="text-gray-500 block">Hatchback / City</span>
-                    <strong className="text-base font-sans font-black font-bold text-[#0F172A]">
-                      {allVehicles.filter((v) => v.category === 'HATCHBACK').length}
-                    </strong>
-                  </div>
+                <div className="space-y-3 text-xs">
+                  {[
+                    { label: 'Sedan (Dzire / Etios)', count: allVehicles.filter((v) => v.category === 'SEDAN').length, bar: 'bg-[#C25E34]' },
+                    { label: 'SUV / Innova Crysta', count: allVehicles.filter((v) => v.category === 'SUV' || v.category === 'INNOVA_CRYSTA').length, bar: 'bg-amber-500' },
+                    { label: 'Luxury (Mercedes / Audi)', count: allVehicles.filter((v) => v.category === 'LUXURY_MERCEDES' || v.category === 'LUXURY').length, bar: 'bg-purple-500' },
+                    { label: 'Hatchback / City', count: allVehicles.filter((v) => v.category === 'HATCHBACK').length, bar: 'bg-sky-500' },
+                  ].map((item) => {
+                    const total = Math.max(1, allVehicles.length);
+                    const pct = Math.round((item.count / total) * 100);
+                    return (
+                      <div key={item.label} className="space-y-1">
+                        <div className="flex justify-between font-semibold">
+                          <span className="text-slate-600">{item.label}</span>
+                          <span className="font-bold text-[#0F172A] tabular-nums">{item.count} ({pct}%)</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                          <div style={{ width: `${pct}%` }} className={`h-full ${item.bar} rounded-full`} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -841,7 +935,7 @@ export default function AdminDashboardPage() {
                             />
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded bg-[#C25E34] text-[#18181B]/10 text-[#C25E34] text-[10px] font-black uppercase">
+                                <span className="px-2 py-0.5 rounded bg-orange-50 text-[#C25E34] border border-orange-200 text-[10px] font-black uppercase">
                                   {prop.propertyType}
                                 </span>
                                 <span className="text-xs font-bold text-gray-500">{prop.city}</span>
@@ -902,7 +996,7 @@ export default function AdminDashboardPage() {
                             />
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded bg-[#C25E34] text-[#18181B]/10 text-[#C25E34] text-[10px] font-black uppercase">
+                                <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black uppercase">
                                   {veh.category}
                                 </span>
                                 <span className="text-xs font-bold font-mono text-gray-700 bg-gray-100 px-1.5 py-0.2 rounded">
@@ -986,7 +1080,7 @@ export default function AdminDashboardPage() {
                         </div>
                       </td>
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded bg-[#C25E34] text-[#18181B]/10 text-[#C25E34] font-bold text-[10px] block w-fit mb-0.5">
+                        <span className="px-2 py-0.5 rounded bg-orange-50 text-[#C25E34] border border-orange-200 font-bold text-[10px] block w-fit mb-0.5">
                           {p.propertyType || 'HOTEL'}
                         </span>
                         <span className="text-amber-600 font-bold">★ {p.starRating || 5}.0</span>
@@ -1100,18 +1194,40 @@ export default function AdminDashboardPage() {
 
         {/* TAB 5: LIVE BOOKINGS */}
         {activeTab === 'BOOKINGS' && (
-          <div className="rounded-3xl bg-white border border-[#94A3B8]/40 overflow-hidden shadow-sm">
-            <div className="p-5 border-b border-[#94A3B8]/30 flex items-center justify-between">
+          <div className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-2xs">
+            <div className="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-base font-bold font-sans font-black text-[#0F172A]">Marketplace Booking Stream</h2>
-                <p className="text-xs text-gray-500">Real-time ledger of transactions across hotels and cabs.</p>
+                <h2 className="text-base font-extrabold text-[#0F172A]">Marketplace Booking Stream</h2>
+                <p className="text-xs text-slate-500">Real-time ledger of transactions across hotels, cabs, and buses.</p>
               </div>
-              <span className="text-xs font-bold text-[#C25E34]">{allBookings.length} Total Bookings</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {(['ALL', 'HOTEL', 'CAB', 'BUS'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setBookingCategoryFilter(cat)}
+                    className={`px-3 py-1.5 rounded-full font-bold transition-colors cursor-pointer ${
+                      bookingCategoryFilter === cat
+                        ? 'bg-[#C25E34] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {cat === 'ALL' ? `All (${allBookings.length})` : cat}
+                  </button>
+                ))}
+                <input
+                  type="search"
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  placeholder="Search ref, guest, property..."
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium focus:border-[#C25E34] focus:bg-white focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="overflow-x-auto text-xs">
               <table className="w-full text-left">
-                <thead className="bg-[#F4F6F8] text-gray-700 uppercase tracking-wider text-[10px] border-b border-[#94A3B8]/30">
+                <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                   <tr>
                     <th className="p-3.5">Booking Ref</th>
                     <th className="p-3.5">Type</th>
@@ -1122,33 +1238,61 @@ export default function AdminDashboardPage() {
                     <th className="p-3.5">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#94A3B8]/20">
-                  {allBookings.map((b) => (
-                    <tr key={b.bookingReference} className="hover:bg-[#F4F6F8]/50 transition-colors">
-                      <td className="p-3.5 font-mono font-bold text-[#0F172A]">{b.bookingReference}</td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded bg-[#C25E34] text-[#18181B]/10 text-[#C25E34] font-bold text-[10px]">
-                          {b.category}
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-semibold text-[#0F172A]">{b.leadGuestName || b.passengerName || 'Verified Guest'}</td>
-                      <td className="p-3.5">
-                        <strong className="block text-[#0F172A]">{b.hotelName || b.cabName || 'Service'}</strong>
-                        <span className="text-[10px] text-gray-500">
-                          {b.category === 'HOTEL' ? `${b.checkInDate} to ${b.checkOutDate}` : `${b.fromCity} → ${b.toCity}`}
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-bold text-[#0F172A]">₹{Number(b.totalPayable).toLocaleString('en-IN')}</td>
-                      <td className="p-3.5 font-bold text-[#C25E34]">
-                        ₹{Math.round(Number(b.totalPayable) * 0.15).toLocaleString('en-IN')} (15%)
-                      </td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200 text-stone-800">
-                          {b.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                <tbody className="divide-y divide-slate-100">
+                  {allBookings
+                    .filter((b) => bookingCategoryFilter === 'ALL' || b.category === bookingCategoryFilter)
+                    .filter((b) => {
+                      if (!bookingSearch.trim()) return true;
+                      const q = bookingSearch.toLowerCase();
+                      return (
+                        String(b.bookingReference || '').toLowerCase().includes(q) ||
+                        String(b.leadGuestName || b.passengerName || '').toLowerCase().includes(q) ||
+                        String(b.hotelName || b.cabName || b.operatorName || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((b) => {
+                      const catBadge =
+                        b.category === 'HOTEL'
+                          ? 'bg-sky-50 text-sky-700 border-sky-200'
+                          : b.category === 'CAB'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-purple-50 text-purple-700 border-purple-200';
+                      const statusBadge =
+                        b.status === 'CONFIRMED'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : b.status === 'COMPLETED'
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          : b.status === 'CANCELLED'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-slate-100 text-slate-700 border-slate-200';
+                      return (
+                        <tr key={b.bookingReference} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="p-3.5 font-mono font-bold text-[#0F172A]">{b.bookingReference}</td>
+                          <td className="p-3.5">
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-bold text-[10px] uppercase ${catBadge}`}>
+                              {b.category === 'HOTEL' ? <Hotel className="h-3 w-3" /> : b.category === 'CAB' ? <Car className="h-3 w-3" /> : <Bus className="h-3 w-3" />}
+                              <span>{b.category}</span>
+                            </span>
+                          </td>
+                          <td className="p-3.5 font-semibold text-[#0F172A]">{b.leadGuestName || b.passengerName || 'Verified Guest'}</td>
+                          <td className="p-3.5">
+                            <strong className="block text-[#0F172A]">{b.hotelName || b.cabName || b.operatorName || 'Service'}</strong>
+                            <span className="text-[10px] text-slate-500">
+                              {b.category === 'HOTEL' ? `${b.checkInDate} to ${b.checkOutDate}` : `${b.fromCity || b.sourceCity} → ${b.toCity || b.destinationCity}`}
+                            </span>
+                          </td>
+                          <td className="p-3.5 font-bold text-[#0F172A] tabular-nums">₹{Number(b.totalPayable).toLocaleString('en-IN')}</td>
+                          <td className="p-3.5 font-bold text-[#C25E34] tabular-nums">
+                            ₹{Math.round(Number(b.totalPayable) * 0.15).toLocaleString('en-IN')} (15%)
+                          </td>
+                          <td className="p-3.5">
+                            <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase ${statusBadge}`}>
+                              {b.status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
