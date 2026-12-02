@@ -325,18 +325,28 @@ function BusesContent() {
         {/* =========================================================================
             1. CLEAN LIGHT/DARK ADAPTIVE BUS SEARCH HEADER
            ========================================================================= */}
-        <section className="relative overflow-hidden pt-7 pb-8 bg-gradient-to-b from-[#EEF4FF] via-[#F5F8FF] to-[#F4F6FA] dark:from-[#0F172A] dark:via-[#111827] dark:to-[#0B0F19] text-[#0F172A] dark:text-white border-b border-slate-200/80 dark:border-slate-800">
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <section className="relative overflow-hidden pt-7 pb-8 bg-[#1E1917] text-white border-b border-[#3A2D28]">
+          <div className="absolute inset-0 pointer-events-none">
+            <img
+              src="/images/hero-mountains.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover object-[75%_35%] opacity-45"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1A1311]/92 via-[#2B1C16]/82 to-[#192230]/75" />
+          </div>
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/90 dark:bg-white/10 border border-slate-200 dark:border-white/20 text-[#C25E34] dark:text-sky-100 mb-2.5 shadow-2xs">
-                  <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#C25E34] dark:text-[#E07A4F]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md border border-white/20 text-orange-200 mb-2.5">
+                  <Bus aria-hidden="true" className="w-3.5 h-3.5 text-[#E07A4F]" />
                   <span>Intercity Smart Bus Network</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-[#0F172A] dark:text-white">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-editorial-serif font-bold tracking-tight text-white">
                   Book Luxury Intercity Buses across India
                 </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-sky-100/85 max-w-2xl leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-stone-200/90 max-w-2xl leading-relaxed">
                   Travel comfortably with top sleeper &amp; Volvo coaches. Zero cancellation shield, live tracking, and instant M-Tickets.
                 </p>
               </div>
@@ -468,11 +478,11 @@ function BusesContent() {
               </div>
             </search>
 
-            {/* POPULAR CORRIDORS QUICK-CHIPS (Single clean row, crisp slate-to-copper pills) */}
+            {/* POPULAR CORRIDORS QUICK-CHIPS (Frosted glass over scenic backdrop) */}
             {popularRoutes.length > 0 && (
               <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1 shrink-0">
-                  <Sparkles aria-hidden="true" className="w-3 h-3 text-[#C25E34] dark:text-[#E07A4F]" /> Popular Corridors:
+                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-300 mr-1 flex items-center gap-1 shrink-0">
+                  <Sparkles aria-hidden="true" className="w-3 h-3 text-[#E07A4F]" /> Popular Corridors:
                 </span>
                 {popularRoutes.slice(0, 5).map((r, idx) => {
                   const origin = r.fromCity || r.from || 'Delhi';
@@ -482,12 +492,12 @@ function BusesContent() {
                       key={idx}
                       type="button"
                       onClick={() => handleSelectRoute(origin, dest)}
-                      className="group px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 hover:bg-[#C25E34] text-[#0F172A] dark:text-white hover:text-white text-xs font-semibold transition-all border border-slate-200 dark:border-white/15 hover:border-[#C25E34] shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0"
+                      className="group px-3 py-1.5 rounded-lg bg-white/15 backdrop-blur-md hover:bg-[#C25E34] text-white text-xs font-semibold transition-all border border-white/25 hover:border-[#C25E34] cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                       <span>{origin}</span>
-                      <ArrowRight aria-hidden="true" className="w-3 h-3 opacity-70" />
+                      <ArrowRight aria-hidden="true" className="w-3 h-3 opacity-80" />
                       <span>{dest}</span>
-                      <span className="text-[10px] text-[#C25E34] group-hover:text-orange-100 dark:text-amber-300 font-bold ml-1 tabular-nums">
+                      <span className="text-[10px] text-amber-300 group-hover:text-orange-100 font-bold ml-1 tabular-nums">
                         ₹{r.startingFare}+
                       </span>
                     </button>
