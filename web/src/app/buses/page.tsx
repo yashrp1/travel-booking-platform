@@ -336,7 +336,7 @@ function BusesContent() {
         <section className="relative overflow-hidden pt-7 pb-8 bg-[#1E1917] text-white border-b border-[#3A2D28]">
           <div className="absolute inset-0 pointer-events-none">
             <img
-              src="/images/hero-mountains.jpg"
+              src={siteConfig?.busesHeroImageUrl || '/images/hero-mountains.jpg'}
               alt=""
               aria-hidden="true"
               className="h-full w-full object-cover object-[75%_35%] opacity-45"

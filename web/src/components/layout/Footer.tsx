@@ -52,7 +52,8 @@ export default function Footer() {
               </span>
             </Link>
             <p className={`text-xs leading-relaxed max-w-sm mb-4 font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Book curated hotels, boutique homestays, outstation cabs, and intercity luxury buses across India with instant confirmation and 24x7 support.
+              {siteConfig?.footerTagline ||
+                'Book curated hotels, boutique homestays, outstation cabs, and intercity luxury buses across India with instant confirmation and 24x7 support.'}
             </p>
             <div className={`flex flex-wrap items-center gap-3 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span className="flex items-center gap-1.5">
@@ -158,7 +159,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© 2026 {brandName} Travel Technologies. All rights reserved.</p>
+          <p>© 2026 {siteConfig?.legalEntityName || `${brandName} Travel Technologies`}. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <Link href="/support" className="hover:underline">Help &amp; Support</Link>
             {siteConfig?.enableOffers !== false && (

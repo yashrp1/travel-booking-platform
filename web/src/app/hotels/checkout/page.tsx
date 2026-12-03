@@ -135,8 +135,9 @@ function HotelCheckoutContent() {
   }, []);
 
   // MMT Feature 1: Zero-Cancellation Protection Add-on
+  const [siteConfig, setSiteConfig] = useState<any>(null);
   const [zeroCancellationOpted, setZeroCancellationOpted] = useState(true);
-  const ZERO_CANCEL_FEE = 299;
+  const ZERO_CANCEL_FEE = Number(siteConfig?.zeroCancelFee ?? 299);
 
   // MMT Feature 2: Special Requests
   const [selectedRequests, setSelectedRequests] = useState<string[]>([
@@ -157,7 +158,6 @@ function HotelCheckoutContent() {
   const [couponError, setCouponError] = useState('');
   const [isCouponDrawerOpen, setIsCouponDrawerOpen] = useState(false);
   const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
-  const [siteConfig, setSiteConfig] = useState<any>(null);
 
   useEffect(() => {
     apiClient
@@ -180,7 +180,7 @@ function HotelCheckoutContent() {
 
   // MMT Feature 5: Travel Wallet Coins
   const [redeemWalletCoins, setRedeemWalletCoins] = useState(false);
-  const WALLET_COINS_DISCOUNT = 500;
+  const WALLET_COINS_DISCOUNT = Number(siteConfig?.walletCoinsDiscount ?? 500);
 
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 

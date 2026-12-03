@@ -65,7 +65,7 @@ export default function HomePage() {
         <section className="relative z-10 overflow-hidden pt-7 sm:pt-9 lg:pt-10 pb-8 sm:pb-10 lg:pb-12">
           <div className="absolute inset-0 z-0 pointer-events-none">
             <img
-              src="/images/hero-mountains.jpg"
+              src={siteConfig?.heroImageUrl || '/images/hero-mountains.jpg'}
               alt="Mountain Traveler Journey"
               className={`h-full w-full object-cover object-[78%_30%] transition-opacity duration-500 ${
                 isDark ? 'opacity-35 filter saturate-110' : 'opacity-100'
@@ -145,7 +145,7 @@ export default function HomePage() {
         {/* Super Admin Controlled Dynamic Sections */}
         {siteConfig?.showPopularDestinations !== false && siteConfig?.enableHotels !== false && (
           <div className="pt-2 sm:pt-4">
-            <PopularDestinationsSection />
+            <PopularDestinationsSection siteConfig={siteConfig} />
           </div>
         )}
 

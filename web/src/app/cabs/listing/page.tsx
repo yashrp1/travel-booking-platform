@@ -504,7 +504,11 @@ function CabListingContent() {
                   <div className="flex items-center gap-4">
                     <div className="h-24 w-36 rounded-xl bg-slate-50 dark:bg-white/5 overflow-hidden shrink-0 border border-slate-200 dark:border-white/10 p-1 flex items-center justify-center">
                       <img
-                        src={cab.imageUrl || 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600'}
+                        src={
+                          cab.imageUrl ||
+                          siteConfig?.defaultCabImageUrl ||
+                          'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600'
+                        }
                         alt={cab.name}
                         className="h-full w-full object-cover rounded-lg"
                       />

@@ -17,7 +17,7 @@ const CITY_BACKDROPS: Record<string, string> = {
 const DEFAULT_CITY_IMAGE =
   'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop&q=80';
 
-export default function PopularDestinationsSection() {
+export default function PopularDestinationsSection({ siteConfig }: { siteConfig?: any }) {
   const router = useRouter();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -72,7 +72,12 @@ export default function PopularDestinationsSection() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5">
         {destinations.map((dest) => {
-          const imgUrl = CITY_BACKDROPS[dest.name.toLowerCase()] || DEFAULT_CITY_IMAGE;
+          const customImgs = siteConfig?.destinationImages || {};
+          const imgUrl =
+            customImgs[dest.name.toLowerCase()] ||
+            CITY_BACKDROPS[dest.name.toLowerCase()] ||
+            siteConfig?.defaultHotelImageUrl ||
+            DEFAULT_CITY_IMAGE;
           return (
             <div
               key={dest.id || dest.name}

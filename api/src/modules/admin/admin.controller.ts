@@ -223,4 +223,29 @@ export class AdminController {
       message: 'Website controls & visibility settings published live.',
     };
   }
+
+  @Get('tickets')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  async getSupportTickets() {
+    const tickets = await this.adminService.getSupportTickets();
+    return {
+      success: true,
+      data: tickets,
+    };
+  }
+
+  @Patch('tickets/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  async updateTicketStatus(@Param('id') id: string, @Body() body: { status: string }) {
+    const updated = await this.adminService.updateSupportTicketStatus(id, body.status);
+    return {
+      success: true,
+      data: updated,
+      message: `Ticket ${updated.ticketNumber} updated to ${updated.status}.`,
+    };
+  }
 }

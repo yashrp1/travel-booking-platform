@@ -829,6 +829,26 @@ export const apiClient = {
       brandName: 'WanderStay',
       supportEmail: 'support@wanderstay.com',
       supportPhone: '+91 1800-102-9876',
+      supportHours: '24x7 Priority Concierge',
+      footerTagline:
+        'Book curated hotels, boutique homestays, outstation cabs, and intercity luxury buses across India with instant confirmation and 24x7 support.',
+      legalEntityName: 'WanderStay Travel Technologies',
+      zeroCancelFee: 299,
+      walletCoinsDiscount: 500,
+      heroImageUrl: '/images/hero-mountains.jpg',
+      busesHeroImageUrl: '/images/hero-mountains.jpg',
+      defaultHotelImageUrl:
+        'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop&q=80',
+      defaultCabImageUrl:
+        'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80',
+      defaultBusImageUrl:
+        'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80',
+      destinationImages: {
+        goa: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&auto=format&fit=crop&q=80',
+        manali: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=800&auto=format&fit=crop&q=80',
+        jaipur: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=800&auto=format&fit=crop&q=80',
+        udaipur: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=800&auto=format&fit=crop&q=80',
+      },
       enableHotels: true,
       enableCabs: true,
       enableBuses: true,
@@ -886,6 +906,29 @@ export const apiClient = {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || 'Failed to save site controls');
     }
+    return await res.json();
+  },
+
+  async getAdminTickets() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/tickets`, {
+        headers: getAuthHeaders('wanderstay_admin_token', false),
+      });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return json.data || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async updateAdminTicketStatus(id: string, status: string) {
+    const res = await fetch(`${API_BASE_URL}/admin/tickets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders('wanderstay_admin_token'),
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) throw new Error('Failed to update ticket status');
     return await res.json();
   },
 };

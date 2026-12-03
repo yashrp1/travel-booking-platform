@@ -68,7 +68,7 @@ export default function AdminDashboardPage() {
   const [email, setEmail] = useState('admin@wanderstay.com');
   const [password, setPassword] = useState('SuperAdmin@2026');
   const [loginError, setLoginError] = useState('');
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'APPROVALS' | 'PROPERTIES' | 'FLEET' | 'BUSES' | 'BOOKINGS' | 'COUPONS' | 'SITE_CONFIG'>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'APPROVALS' | 'PROPERTIES' | 'FLEET' | 'BUSES' | 'BOOKINGS' | 'COUPONS' | 'TICKETS' | 'SITE_CONFIG'>('OVERVIEW');
 
   // Dashboard Data State
   const [overview, setOverview] = useState<any>(null);
@@ -115,6 +115,26 @@ export default function AdminDashboardPage() {
     brandName: 'WanderStay',
     supportEmail: 'support@wanderstay.com',
     supportPhone: '+91 1800-102-9876',
+    supportHours: '24x7 Priority Concierge',
+    footerTagline:
+      'Book curated hotels, boutique homestays, outstation cabs, and intercity luxury buses across India with instant confirmation and 24x7 support.',
+    legalEntityName: 'WanderStay Travel Technologies',
+    zeroCancelFee: 299,
+    walletCoinsDiscount: 500,
+    heroImageUrl: '/images/hero-mountains.jpg',
+    busesHeroImageUrl: '/images/hero-mountains.jpg',
+    defaultHotelImageUrl:
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop&q=80',
+    defaultCabImageUrl:
+      'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80',
+    defaultBusImageUrl:
+      'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80',
+    destinationImages: {
+      goa: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&auto=format&fit=crop&q=80',
+      manali: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=800&auto=format&fit=crop&q=80',
+      jaipur: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=800&auto=format&fit=crop&q=80',
+      udaipur: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=800&auto=format&fit=crop&q=80',
+    },
     enableHotels: true,
     enableCabs: true,
     enableBuses: true,
@@ -144,6 +164,7 @@ export default function AdminDashboardPage() {
     maintenanceMode: false,
   });
   const [savingSiteConfig, setSavingSiteConfig] = useState(false);
+  const [supportTickets, setSupportTickets] = useState<any[]>([]);
 
   // Check saved session or auto-login
   useEffect(() => {
@@ -180,7 +201,7 @@ export default function AdminDashboardPage() {
   const loadAllAdminData = async () => {
     setLoading(true);
     try {
-      const [ov, pending, props, vehs, bks, cps, bss, cfg] = await Promise.all([
+      const [ov, pending, props, vehs, bks, cps, bss, cfg, tks] = await Promise.all([
         apiClient.getAdminOverview(),
         apiClient.getAdminPendingApprovals(),
         apiClient.getAdminProperties(),
@@ -189,10 +210,12 @@ export default function AdminDashboardPage() {
         apiClient.getAdminCoupons(),
         apiClient.getAdminBuses(),
         apiClient.getAdminSiteConfig().catch(() => null),
+        apiClient.getAdminTickets().catch(() => []),
       ]);
 
       if (bss) setAllBuses(bss);
       if (cfg) setSiteConfig(cfg);
+      if (Array.isArray(tks)) setSupportTickets(tks);
 
       if (ov) setOverview(ov);
       if (pending) setPendingApprovals(pending);
@@ -409,6 +432,7 @@ export default function AdminDashboardPage() {
         { id: 'OVERVIEW', label: 'Executive Overview', icon: BarChart3 },
         { id: 'APPROVALS', label: 'Approvals Queue', icon: ShieldAlert, badge: pendingApprovals.totalPending },
         { id: 'BOOKINGS', label: 'Live Bookings', icon: Calendar, count: allBookings.length },
+        { id: 'TICKETS', label: 'Support Tickets', icon: Users, count: supportTickets.length },
       ],
     },
     {
@@ -1849,6 +1873,53 @@ export default function AdminDashboardPage() {
                     className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
                   />
                 </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Zero-Cancellation Fee (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={siteConfig.zeroCancelFee ?? 299}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, zeroCancelFee: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Wallet Coins Discount (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={siteConfig.walletCoinsDiscount ?? 500}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, walletCoinsDiscount: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Support Hours Label</label>
+                  <input
+                    type="text"
+                    value={siteConfig.supportHours || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, supportHours: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Footer Legal Entity Name</label>
+                  <input
+                    type="text"
+                    value={siteConfig.legalEntityName || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, legalEntityName: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block font-bold text-slate-600 mb-1">Footer Tagline Description</label>
+                  <textarea
+                    rows={2}
+                    value={siteConfig.footerTagline || ''}
+                    onChange={(e) => setSiteConfig({ ...siteConfig, footerTagline: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 p-2.5 font-semibold focus:border-[#C25E34] focus:outline-none"
+                  />
+                </div>
               </div>
 
               <label className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-rose-200 bg-rose-50/50 cursor-pointer">
@@ -1856,14 +1927,153 @@ export default function AdminDashboardPage() {
                   <strong className="text-sm text-rose-900 block">Maintenance Mode</strong>
                   <span className="text-xs text-rose-700">Temporarily show a scheduled maintenance screen on the public home page</span>
                 </div>
-                <input
-                  type="checkbox"
+                <AdminSwitch
                   checked={Boolean(siteConfig.maintenanceMode)}
-                  onChange={(e) => setSiteConfig({ ...siteConfig, maintenanceMode: e.target.checked })}
-                  className="h-5 w-5 accent-rose-600 cursor-pointer shrink-0"
+                  onChange={(val) => setSiteConfig({ ...siteConfig, maintenanceMode: val })}
+                  label="Maintenance Mode"
                 />
               </label>
             </div>
+
+            {/* 5. Dynamic Images, Hero Backdrops & City Thumbnails */}
+            <div className="bg-white rounded-3xl border border-[#CBD5E1] p-6 shadow-sm space-y-4">
+              <h3 className="text-base font-black text-[#0F172A] border-b border-slate-100 pb-3">
+                5. Storefront Images, Hero Backdrops &amp; Destination Photos
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                {[
+                  { key: 'heroImageUrl', label: 'Home Hero Backdrop Image URL' },
+                  { key: 'busesHeroImageUrl', label: 'Buses Hero Backdrop Image URL' },
+                  { key: 'defaultHotelImageUrl', label: 'Default Hotel Fallback Thumbnail URL' },
+                  { key: 'defaultCabImageUrl', label: 'Default Cab Fallback Thumbnail URL' },
+                  { key: 'defaultBusImageUrl', label: 'Default Bus Fallback Thumbnail URL' },
+                ].map((imgField) => (
+                  <div key={imgField.key} className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/50">
+                    <img
+                      src={siteConfig[imgField.key] || '/images/hero-mountains.jpg'}
+                      alt={imgField.label}
+                      className="h-14 w-20 rounded-xl object-cover shrink-0 border border-slate-200 bg-white"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <label className="block font-bold text-slate-600 mb-1">{imgField.label}</label>
+                      <input
+                        type="text"
+                        value={siteConfig[imgField.key] || ''}
+                        onChange={(e) => setSiteConfig({ ...siteConfig, [imgField.key]: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-mono focus:border-[#C25E34] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+                  Popular Destination Card Images
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  {['goa', 'manali', 'jaipur', 'udaipur'].map((cityKey) => {
+                    const destMap = siteConfig.destinationImages || {};
+                    return (
+                      <div key={cityKey} className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/50">
+                        <img
+                          src={destMap[cityKey] || siteConfig.defaultHotelImageUrl || '/images/hero-mountains.jpg'}
+                          alt={cityKey}
+                          className="h-14 w-20 rounded-xl object-cover shrink-0 border border-slate-200 bg-white"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <label className="block font-bold text-slate-700 capitalize mb-1">{cityKey} Photo URL</label>
+                          <input
+                            type="text"
+                            value={destMap[cityKey] || ''}
+                            onChange={(e) =>
+                              setSiteConfig({
+                                ...siteConfig,
+                                destinationImages: {
+                                  ...(siteConfig.destinationImages || {}),
+                                  [cityKey]: e.target.value,
+                                },
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs font-mono focus:border-[#C25E34] focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 9: SUPPORT TICKETS */}
+        {activeTab === 'TICKETS' && (
+          <div className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-2xs">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-extrabold text-[#0F172A]">Customer Support Tickets</h2>
+                <p className="text-xs text-slate-500">All tickets submitted via the traveler Help Center</p>
+              </div>
+              <span className="text-xs font-bold text-[#C25E34]">{supportTickets.length} Total Tickets</span>
+            </div>
+
+            {supportTickets.length === 0 ? (
+              <div className="p-12 text-center text-xs text-slate-500">
+                No support tickets have been submitted yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto text-xs">
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
+                    <tr>
+                      <th className="p-3.5">Ticket #</th>
+                      <th className="p-3.5">Subject &amp; Message</th>
+                      <th className="p-3.5">Booking Ref</th>
+                      <th className="p-3.5">Status</th>
+                      <th className="p-3.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {supportTickets.map((t) => (
+                      <tr key={t.id} className="hover:bg-slate-50/70">
+                        <td className="p-3.5 font-mono font-bold text-[#0F172A]">{t.ticketNumber}</td>
+                        <td className="p-3.5 max-w-md">
+                          <strong className="block text-[#0F172A]">{t.subject}</strong>
+                          <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{t.message}</p>
+                        </td>
+                        <td className="p-3.5 font-mono text-slate-600">{t.bookingReference || '—'}</td>
+                        <td className="p-3.5">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            t.status === 'RESOLVED'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}>
+                            {t.status}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right">
+                          {t.status !== 'RESOLVED' && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await apiClient.updateAdminTicketStatus(t.id, 'RESOLVED');
+                                setSupportTickets((prev) =>
+                                  prev.map((item) => (item.id === t.id ? { ...item, status: 'RESOLVED' } : item))
+                                );
+                              }}
+                              className="px-3 py-1 rounded-lg bg-[#C25E34] text-white text-[11px] font-bold hover:bg-[#A84A24] cursor-pointer"
+                            >
+                              Mark Resolved
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
         </main>

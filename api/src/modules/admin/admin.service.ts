@@ -180,6 +180,26 @@ export class AdminService {
       brandName: 'WanderStay',
       supportEmail: 'support@wanderstay.com',
       supportPhone: '+91 1800-102-9876',
+      supportHours: '24x7 Priority Concierge',
+      footerTagline:
+        'Book curated hotels, boutique homestays, outstation cabs, and intercity luxury buses across India with instant confirmation and 24x7 support.',
+      legalEntityName: 'WanderStay Travel Technologies',
+      zeroCancelFee: 299,
+      walletCoinsDiscount: 500,
+      heroImageUrl: '/images/hero-mountains.jpg',
+      busesHeroImageUrl: '/images/hero-mountains.jpg',
+      defaultHotelImageUrl:
+        'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop&q=80',
+      defaultCabImageUrl:
+        'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80',
+      defaultBusImageUrl:
+        'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80',
+      destinationImages: {
+        goa: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&auto=format&fit=crop&q=80',
+        manali: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=800&auto=format&fit=crop&q=80',
+        jaipur: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=800&auto=format&fit=crop&q=80',
+        udaipur: 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=800&auto=format&fit=crop&q=80',
+      },
       enableHotels: true,
       enableCabs: true,
       enableBuses: true,
@@ -249,11 +269,20 @@ export class AdminService {
       'brandName',
       'supportEmail',
       'supportPhone',
+      'supportHours',
+      'footerTagline',
+      'legalEntityName',
       'heroTagline',
       'heroTitle',
       'heroSubtitle',
       'announcementText',
+      'heroImageUrl',
+      'busesHeroImageUrl',
+      'defaultHotelImageUrl',
+      'defaultCabImageUrl',
+      'defaultBusImageUrl',
     ];
+    const intKeys = ['zeroCancelFee', 'walletCoinsDiscount'];
 
     const allowed: Record<string, any> = {};
     for (const k of boolKeys) {
@@ -262,11 +291,32 @@ export class AdminService {
     for (const k of strKeys) {
       if (typeof dto[k] === 'string') allowed[k] = dto[k].trim();
     }
+    for (const k of intKeys) {
+      if (dto[k] !== undefined && !Number.isNaN(Number(dto[k]))) {
+        allowed[k] = Math.max(0, Math.round(Number(dto[k])));
+      }
+    }
+    if (dto.destinationImages && typeof dto.destinationImages === 'object') {
+      allowed.destinationImages = dto.destinationImages;
+    }
 
     return this.prisma.platformConfig.upsert({
       where: { id: 'default' },
       update: allowed,
       create: { id: 'default', ...allowed },
+    });
+  }
+
+  async getSupportTickets() {
+    return this.prisma.supportTicket.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateSupportTicketStatus(id: string, status: string) {
+    return this.prisma.supportTicket.update({
+      where: { id },
+      data: { status: status || 'RESOLVED' },
     });
   }
 }

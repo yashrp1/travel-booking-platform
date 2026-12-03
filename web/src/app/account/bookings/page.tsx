@@ -662,10 +662,13 @@ export default function MyBookingsPage() {
                           <img
                             src={
                               b.category === 'CAB'
-                                ? 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80'
+                                ? siteConfig?.defaultCabImageUrl ||
+                                  'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=600&auto=format&fit=crop&q=80'
                                 : b.category === 'BUS'
-                                ? 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80'
-                                : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80'
+                                ? siteConfig?.defaultBusImageUrl ||
+                                  'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600&auto=format&fit=crop&q=80'
+                                : siteConfig?.defaultHotelImageUrl ||
+                                  'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&auto=format&fit=crop&q=80'
                             }
                             alt="Booking Thumbnail"
                             className="h-24 w-36 rounded-xl object-cover shrink-0"
