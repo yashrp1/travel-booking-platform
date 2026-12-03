@@ -248,4 +248,30 @@ export class AdminController {
       message: `Ticket ${updated.ticketNumber} updated to ${updated.status}.`,
     };
   }
+
+  @Patch('properties/:id/image')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  async updatePropertyImage(@Param('id') id: string, @Body() body: { imageUrl: string }) {
+    const updated = await this.adminService.updatePropertyImage(id, body.imageUrl);
+    return {
+      success: true,
+      data: updated,
+      message: `Updated thumbnail image for ${updated.name}.`,
+    };
+  }
+
+  @Patch('vehicles/:id/image')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  async updateVehicleImage(@Param('id') id: string, @Body() body: { imageUrl: string }) {
+    const updated = await this.adminService.updateVehicleImage(id, body.imageUrl);
+    return {
+      success: true,
+      data: updated,
+      message: `Updated vehicle image for ${updated.name}.`,
+    };
+  }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { apiClient } from '@/lib/api-client';
@@ -24,6 +24,11 @@ export default function SupportPage() {
   const [bookingRef, setBookingRef] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
   const [ticketCreated, setTicketCreated] = useState<string | null>(null);
+  const [siteConfig, setSiteConfig] = useState<any>(null);
+
+  useEffect(() => {
+    apiClient.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
+  }, []);
 
   const faqs = [
     {
@@ -62,33 +67,33 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6F8]">
-      <Header activeTab="hotels" onTabChange={() => {}} />
+    <div className="min-h-screen flex flex-col justify-between bg-[#F4F6FA] dark:bg-[#0B0F19]">
+      <Header activeTab="hotels" onTabChange={() => {}} siteConfig={siteConfig} />
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 flex-1 w-full space-y-10">
         {/* Hero Banner */}
-        <div className="rounded-3xl bg-gradient-to-r from-[#0F172A] via-[#2F2927] to-[#0066FF] p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-[#3D3532]">
+        <div className="rounded-3xl bg-gradient-to-r from-[#1A1311] via-[#2B1C16] to-[#192230] p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-white/10">
           <div>
-            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F4F6F8]">
-              24x7 Priority Assistance
+            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-orange-200">
+              {siteConfig?.supportHours || '24x7 Priority Assistance'}
             </span>
             <h1 className="text-3xl sm:text-4xl font-bold font-black mt-2">How Can We Help You?</h1>
-            <p className="text-xs sm:text-sm text-[#F4F6F8]/80 mt-1 max-w-lg">
+            <p className="text-xs sm:text-sm text-stone-200/85 mt-1 max-w-lg">
               Round-the-clock support for booking re-scheduling, urgent cancellations, cab dispatch tracking, and payment verification.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
             <div className="rounded-2xl bg-white/10 p-4 border border-white/20 backdrop-blur-md text-center">
-              <Phone className="mx-auto h-6 w-6 text-[#94A3B8] mb-1" />
-              <span className="text-[10px] text-[#F4F6F8]/80 block">Toll-Free Helpline</span>
-              <strong className="text-sm font-black">1800-102-8747</strong>
+              <Phone className="mx-auto h-6 w-6 text-orange-300 mb-1" />
+              <span className="text-[10px] text-stone-200/80 block">Toll-Free Helpline</span>
+              <strong className="text-sm font-black">{siteConfig?.supportPhone || '+91 1800-102-9876'}</strong>
             </div>
 
             <div className="rounded-2xl bg-white/10 p-4 border border-white/20 backdrop-blur-md text-center">
-              <Mail className="mx-auto h-6 w-6 text-[#94A3B8] mb-1" />
-              <span className="text-[10px] text-[#F4F6F8]/80 block">Email Support</span>
-              <strong className="text-sm font-black">help@wanderstay.com</strong>
+              <Mail className="mx-auto h-6 w-6 text-orange-300 mb-1" />
+              <span className="text-[10px] text-stone-200/80 block">Email Support</span>
+              <strong className="text-sm font-black">{siteConfig?.supportEmail || 'support@wanderstay.com'}</strong>
             </div>
           </div>
         </div>

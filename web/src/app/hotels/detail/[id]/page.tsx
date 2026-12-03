@@ -48,6 +48,11 @@ function HotelDetailContent() {
   const [hotel, setHotel] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [siteConfig, setSiteConfig] = useState<any>(null);
+
+  useEffect(() => {
+    apiClient.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
+  }, []);
   const [selectedMealPlans, setSelectedMealPlans] = useState<Record<string, 'ROOM_ONLY' | 'BREAKFAST' | 'ALL_MEALS'>>({});
   const [activeTab, setActiveTab] = useState<'rooms' | 'comparison' | 'amenities' | 'policies' | 'location' | 'reviews'>('rooms');
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -146,11 +151,15 @@ function HotelDetailContent() {
   const selectedRoom =
     hotelRooms.find((r: any) => r.id === selectedRoomId) || hotelRooms[0];
 
+  const defaultHotelFallback =
+    siteConfig?.defaultHotelImageUrl ||
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800';
+
   const rawImages = Array.isArray(hotel.images) && hotel.images.length > 0
     ? hotel.images
-    : [hotel.thumbnailUrl || hotel.imageUrl || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'];
+    : [hotel.thumbnailUrl || hotel.imageUrl || defaultHotelFallback];
 
-  const fallbackImg = rawImages[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800';
+  const fallbackImg = rawImages[0] || defaultHotelFallback;
   const galleryImages = [
     rawImages[0] || fallbackImg,
     rawImages[1] || rawImages[0] || fallbackImg,

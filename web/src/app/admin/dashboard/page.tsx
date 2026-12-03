@@ -165,6 +165,23 @@ export default function AdminDashboardPage() {
   });
   const [savingSiteConfig, setSavingSiteConfig] = useState(false);
   const [supportTickets, setSupportTickets] = useState<any[]>([]);
+  const [newCityName, setNewCityName] = useState('');
+  const [newCityUrl, setNewCityUrl] = useState('');
+
+  const handleImageFileSelect = (file: File | undefined, onLoaded: (url: string) => void) => {
+    if (!file) return;
+    if (file.size > 1500000) {
+      alert('Please choose an image smaller than 1.5 MB or paste an external image URL.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onLoaded(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Check saved session or auto-login
   useEffect(() => {
@@ -1125,7 +1142,27 @@ export default function AdminDashboardPage() {
                           {p.status || 'ACTIVE'}
                         </span>
                       </td>
-                      <td className="p-3.5 text-right">
+                      <td className="p-3.5 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = prompt(`Enter new image URL for ${p.name}:`, p.imageUrl || '');
+                            if (!url || !url.trim()) return;
+                            try {
+                              await apiClient.updateAdminPropertyImage(p.id, url.trim());
+                              setAllProperties((prev) =>
+                                prev.map((item) => (item.id === p.id ? { ...item, imageUrl: url.trim() } : item))
+                              );
+                              setActionFeedback(`Updated image for ${p.name}`);
+                              setTimeout(() => setActionFeedback(null), 3500);
+                            } catch (err: any) {
+                              alert(err?.message || 'Failed to update property image');
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 cursor-pointer"
+                        >
+                          Edit Image
+                        </button>
                         <button
                           onClick={() => handleToggleProperty(p.id)}
                           className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
@@ -1196,7 +1233,27 @@ export default function AdminDashboardPage() {
                           {v.status}
                         </span>
                       </td>
-                      <td className="p-3.5 text-right">
+                      <td className="p-3.5 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = prompt(`Enter new image URL for ${v.name}:`, v.imageUrl || '');
+                            if (!url || !url.trim()) return;
+                            try {
+                              await apiClient.updateAdminVehicleImage(v.id, url.trim());
+                              setAllVehicles((prev) =>
+                                prev.map((item) => (item.id === v.id ? { ...item, imageUrl: url.trim() } : item))
+                              );
+                              setActionFeedback(`Updated image for ${v.name}`);
+                              setTimeout(() => setActionFeedback(null), 3500);
+                            } catch (err: any) {
+                              alert(err?.message || 'Failed to update vehicle image');
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 cursor-pointer"
+                        >
+                          Edit Image
+                        </button>
                         <button
                           onClick={() => handleToggleVehicle(v.id)}
                           className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
@@ -1954,8 +2011,23 @@ export default function AdminDashboardPage() {
                       alt={imgField.label}
                       className="h-14 w-20 rounded-xl object-cover shrink-0 border border-slate-200 bg-white"
                     />
-                    <div className="flex-1 min-w-0">
-                      <label className="block font-bold text-slate-600 mb-1">{imgField.label}</label>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block font-bold text-slate-600">{imgField.label}</label>
+                        <label className="text-[10px] font-bold text-[#C25E34] hover:underline cursor-pointer shrink-0">
+                          Upload File
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleImageFileSelect(e.target.files?.[0], (url) =>
+                                setSiteConfig({ ...siteConfig, [imgField.key]: url })
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
                       <input
                         type="text"
                         value={siteConfig[imgField.key] || ''}
@@ -1967,12 +2039,50 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
 
-              <div className="pt-2">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
-                  Popular Destination Card Images
-                </h4>
+              <div className="pt-2 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    Popular Destination Card Images (Any City)
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <input
+                      type="text"
+                      placeholder="City (e.g. kerala)"
+                      value={newCityName}
+                      onChange={(e) => setNewCityName(e.target.value)}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold w-32 focus:border-[#C25E34] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Image URL (https://...)"
+                      value={newCityUrl}
+                      onChange={(e) => setNewCityUrl(e.target.value)}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono w-48 focus:border-[#C25E34] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const key = newCityName.trim().toLowerCase();
+                        if (!key || !newCityUrl.trim()) return;
+                        setSiteConfig({
+                          ...siteConfig,
+                          destinationImages: {
+                            ...(siteConfig.destinationImages || {}),
+                            [key]: newCityUrl.trim(),
+                          },
+                        });
+                        setNewCityName('');
+                        setNewCityUrl('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#C25E34] text-white font-bold hover:bg-[#A84A24] cursor-pointer"
+                    >
+                      + Add City
+                    </button>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  {['goa', 'manali', 'jaipur', 'udaipur'].map((cityKey) => {
+                  {Object.keys(siteConfig.destinationImages || { goa: '', manali: '', jaipur: '', udaipur: '' }).map((cityKey) => {
                     const destMap = siteConfig.destinationImages || {};
                     return (
                       <div key={cityKey} className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/50">
@@ -1981,8 +2091,42 @@ export default function AdminDashboardPage() {
                           alt={cityKey}
                           className="h-14 w-20 rounded-xl object-cover shrink-0 border border-slate-200 bg-white"
                         />
-                        <div className="flex-1 min-w-0">
-                          <label className="block font-bold text-slate-700 capitalize mb-1">{cityKey} Photo URL</label>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="block font-bold text-slate-700 capitalize">{cityKey} Photo URL</label>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <label className="text-[10px] font-bold text-[#C25E34] hover:underline cursor-pointer">
+                                Upload
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) =>
+                                    handleImageFileSelect(e.target.files?.[0], (url) =>
+                                      setSiteConfig({
+                                        ...siteConfig,
+                                        destinationImages: {
+                                          ...(siteConfig.destinationImages || {}),
+                                          [cityKey]: url,
+                                        },
+                                      })
+                                    )
+                                  }
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = { ...(siteConfig.destinationImages || {}) };
+                                  delete next[cityKey];
+                                  setSiteConfig({ ...siteConfig, destinationImages: next });
+                                }}
+                                className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
                           <input
                             type="text"
                             value={destMap[cityKey] || ''}

@@ -931,4 +931,24 @@ export const apiClient = {
     if (!res.ok) throw new Error('Failed to update ticket status');
     return await res.json();
   },
+
+  async updateAdminPropertyImage(id: string, imageUrl: string) {
+    const res = await fetch(`${API_BASE_URL}/admin/properties/${encodeURIComponent(id)}/image`, {
+      method: 'PATCH',
+      headers: getAuthHeaders('wanderstay_admin_token'),
+      body: JSON.stringify({ imageUrl }),
+    });
+    if (!res.ok) throw new Error('Failed to update property image');
+    return await res.json();
+  },
+
+  async updateAdminVehicleImage(id: string, imageUrl: string) {
+    const res = await fetch(`${API_BASE_URL}/admin/vehicles/${encodeURIComponent(id)}/image`, {
+      method: 'PATCH',
+      headers: getAuthHeaders('wanderstay_admin_token'),
+      body: JSON.stringify({ imageUrl }),
+    });
+    if (!res.ok) throw new Error('Failed to update vehicle image');
+    return await res.json();
+  },
 };

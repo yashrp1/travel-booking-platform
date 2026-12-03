@@ -291,9 +291,10 @@ function HotelCheckoutContent() {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_wanderstay_mock',
           amount: totalPayable * 100,
           currency: 'INR',
-          name: 'WanderStay Travel',
+          name: siteConfig?.brandName ? `${siteConfig.brandName} Travel` : 'WanderStay Travel',
           description: `Booking for ${hotel.name}`,
           image:
+            siteConfig?.defaultHotelImageUrl ||
             'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=128&auto=format&fit=crop&q=80',
           order_id: booking.razorpayOrderId,
           handler: async function (response: any) {

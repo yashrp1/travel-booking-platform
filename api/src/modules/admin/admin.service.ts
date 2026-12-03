@@ -319,4 +319,18 @@ export class AdminService {
       data: { status: status || 'RESOLVED' },
     });
   }
+
+  async updatePropertyImage(id: string, imageUrl: string) {
+    return this.prisma.hotel.update({
+      where: { id },
+      data: { thumbnailUrl: imageUrl },
+    });
+  }
+
+  async updateVehicleImage(id: string, imageUrl: string) {
+    return this.prisma.cabVehicle.update({
+      where: { id },
+      data: { imageUrl },
+    });
+  }
 }
