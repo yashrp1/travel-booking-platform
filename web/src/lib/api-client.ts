@@ -161,14 +161,75 @@ export const apiClient = {
     }
   },
 
-  async getHotelDetails(id: string) {
+  async getHotelDetails(id: string, checkIn?: string, checkOut?: string) {
     try {
-      const res = await fetch(`${API_BASE_URL}/hotels/${encodeURIComponent(id)}`);
+      const qs = new URLSearchParams();
+      if (checkIn) qs.set('checkIn', checkIn);
+      if (checkOut) qs.set('checkOut', checkOut);
+      const query = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await fetch(`${API_BASE_URL}/hotels/${encodeURIComponent(id)}${query}`);
       if (!res.ok) throw new Error('Failed to fetch hotel details');
       return await res.json();
     } catch {
       return null;
     }
+  },
+
+  async getHotelInventory(hotelId: string, from?: string, to?: string) {
+    try {
+      const qs = new URLSearchParams();
+      if (from) qs.set('from', from);
+      if (to) qs.set('to', to);
+      const query = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await fetch(`${API_BASE_URL}/hotels/${encodeURIComponent(hotelId)}/inventory${query}`);
+      if (!res.ok) throw new Error('Failed to fetch hotel inventory');
+      return await res.json();
+    } catch {
+      return null;
+    }
+  },
+
+  async updateHotelInventory(
+    hotelId: string,
+    payload: {
+      updates?: Array<{
+        roomTypeId: string;
+        date: string;
+        availableRooms?: number;
+        priceOverride?: number | null;
+      }>;
+      icalImportUrl?: string;
+      channelWebhookUrl?: string;
+      channelApiKey?: string;
+    },
+  ) {
+    const res = await fetch(`${API_BASE_URL}/hotels/${encodeURIComponent(hotelId)}/inventory`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.message || 'Failed to update inventory');
+    }
+    return await res.json();
+  },
+
+  async syncHotelIcal(hotelId: string, icalImportUrl?: string) {
+    const res = await fetch(`${API_BASE_URL}/hotels/${encodeURIComponent(hotelId)}/ical/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ icalImportUrl }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.message || 'Failed to sync iCal feed');
+    }
+    return await res.json();
+  },
+
+  getHotelIcalExportUrl(hotelId: string) {
+    return `${API_BASE_URL}/hotels/${encodeURIComponent(hotelId)}/ical.ics`;
   },
 
   async getHotelRooms(id: string) {

@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Body, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Query, Headers, Res } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { HotelsService } from './hotels.service';
 import { HotelSearchDto } from './dto/hotel-search.dto';
 
@@ -31,15 +32,60 @@ export class HotelsController {
     return this.hotelsService.searchHotels(dto);
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Get hotel overview, images, and ratings' })
-  async getHotel(@Param('id') id: string) {
-    return this.hotelsService.getHotelById(id);
+  @Get(':id/inventory')
+  @ApiOperation({ summary: 'Get per-date room inventory calendar & channel sync config' })
+  async getInventory(
+    @Param('id') id: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.hotelsService.getHotelInventory(id, from, to);
+  }
+
+  @Post(':id/inventory')
+  @ApiOperation({ summary: 'Update per-date room inventory, pricing, or channel sync URLs' })
+  async updateInventory(@Param('id') id: string, @Body() body: any) {
+    return this.hotelsService.updateHotelInventory(id, body);
+  }
+
+  @Post(':id/channel-manager/ari')
+  @ApiOperation({ summary: 'Inbound Channel Manager ARI webhook (rate & inventory push)' })
+  async channelManagerAri(
+    @Param('id') id: string,
+    @Headers('x-channel-api-key') apiKey: string,
+    @Body() body: any,
+  ) {
+    return this.hotelsService.handleChannelManagerAri(id, apiKey || body?.apiKey || '', body);
+  }
+
+  @Get(':id/ical.ics')
+  @ApiOperation({ summary: 'Export property availability & bookings as RFC 5545 iCal (.ics)' })
+  async exportIcal(@Param('id') id: string, @Res() res: Response) {
+    const ics = await this.hotelsService.generateHotelIcal(id);
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${id}.ics"`);
+    res.send(ics);
+  }
+
+  @Post(':id/ical/sync')
+  @ApiOperation({ summary: 'Sync external Airbnb/Booking.com iCal (.ics) feed into RoomInventory' })
+  async syncIcal(@Param('id') id: string, @Body() body: { icalImportUrl?: string }) {
+    return this.hotelsService.syncHotelIcal(id, body?.icalImportUrl);
   }
 
   @Get(':id/rooms')
   @ApiOperation({ summary: 'Get available room rate plans for property' })
   async getRooms(@Param('id') id: string) {
     return this.hotelsService.getRooms(id);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get hotel overview, images, and ratings' })
+  async getHotel(
+    @Param('id') id: string,
+    @Query('checkIn') checkIn?: string,
+    @Query('checkOut') checkOut?: string,
+  ) {
+    return this.hotelsService.getHotelById(id, checkIn, checkOut);
   }
 }

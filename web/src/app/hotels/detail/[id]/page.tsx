@@ -64,7 +64,7 @@ function HotelDetailContent() {
     async function loadHotel() {
       setIsLoading(true);
       try {
-        const data = await apiClient.getHotelDetails(hotelId);
+        const data = await apiClient.getHotelDetails(hotelId, checkInParam, checkOutParam);
         if (active && data) {
           setHotel(data);
           if (data.rooms && data.rooms.length > 0) {
@@ -81,7 +81,7 @@ function HotelDetailContent() {
     return () => {
       active = false;
     };
-  }, [hotelId]);
+  }, [hotelId, checkInParam, checkOutParam]);
 
   useEffect(() => {
     let active = true;

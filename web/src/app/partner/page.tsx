@@ -25,6 +25,10 @@ import {
   ChevronRight,
   Layers,
   Calendar,
+  RefreshCw,
+  Link2,
+  Copy,
+  Key,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 
@@ -115,6 +119,92 @@ export default function UnifiedPartnerPortal() {
   const [editingPropId, setEditingPropId] = useState<string | null>(null);
   const [editBasePrice, setEditBasePrice] = useState<number>(0);
   const [editDiscountedPrice, setEditDiscountedPrice] = useState<number>(0);
+
+  // Per-Date Calendar Inventory & Channel Sync Modal
+  const [syncModalProp, setSyncModalProp] = useState<any>(null);
+  const [inventoryData, setInventoryData] = useState<any>(null);
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [icalUrlInput, setIcalUrlInput] = useState('');
+  const [webhookUrlInput, setWebhookUrlInput] = useState('');
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [icalCopied, setIcalCopied] = useState(false);
+
+  const openCalendarSyncModal = async (property: any) => {
+    setSyncModalProp(property);
+    setSyncMsg(null);
+    setInventoryLoading(true);
+    try {
+      const inv = await apiClient.getHotelInventory(property.id);
+      setInventoryData(inv);
+      setIcalUrlInput(inv?.icalImportUrl || property.icalImportUrl || '');
+      setWebhookUrlInput(inv?.channelWebhookUrl || property.channelWebhookUrl || '');
+      setApiKeyInput(inv?.channelApiKey || property.channelApiKey || '');
+    } finally {
+      setInventoryLoading(false);
+    }
+  };
+
+  const handleUpdateNightInventory = async (
+    roomTypeId: string,
+    date: string,
+    availableRooms: number,
+    priceOverride?: number | null,
+  ) => {
+    if (!syncModalProp) return;
+    setSyncBusy(true);
+    setSyncMsg(null);
+    try {
+      await apiClient.updateHotelInventory(syncModalProp.id, {
+        updates: [{ roomTypeId, date, availableRooms, priceOverride }],
+      });
+      const inv = await apiClient.getHotelInventory(syncModalProp.id);
+      setInventoryData(inv);
+      setSyncMsg(`Updated ${date} availability to ${availableRooms} room(s).`);
+    } catch (err: any) {
+      setSyncMsg(err?.message || 'Failed to update date inventory.');
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleSaveChannelConfig = async () => {
+    if (!syncModalProp) return;
+    setSyncBusy(true);
+    setSyncMsg(null);
+    try {
+      await apiClient.updateHotelInventory(syncModalProp.id, {
+        icalImportUrl: icalUrlInput,
+        channelWebhookUrl: webhookUrlInput,
+        channelApiKey: apiKeyInput,
+      });
+      setSyncMsg('Channel Manager & iCal configuration saved.');
+      loadPartnerData();
+    } catch (err: any) {
+      setSyncMsg(err?.message || 'Failed to save channel settings.');
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleTriggerIcalSync = async () => {
+    if (!syncModalProp) return;
+    setSyncBusy(true);
+    setSyncMsg(null);
+    try {
+      const res = await apiClient.syncHotelIcal(syncModalProp.id, icalUrlInput);
+      const inv = await apiClient.getHotelInventory(syncModalProp.id);
+      setInventoryData(inv);
+      setSyncMsg(
+        `iCal Sync complete: ${res.eventsParsed || 0} OTA event(s) parsed, ${res.datesBlocked || 0} date(s) blocked.`,
+      );
+    } catch (err: any) {
+      setSyncMsg(err?.message || 'Failed to sync external iCal feed.');
+    } finally {
+      setSyncBusy(false);
+    }
+  };
 
   // Check saved session
   useEffect(() => {
@@ -1049,17 +1139,26 @@ export default function UnifiedPartnerPortal() {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => {
-                          setEditingPropId(property.id);
-                          setEditBasePrice(property.basePrice);
-                          setEditDiscountedPrice(property.discountedPrice || property.basePrice);
-                        }}
-                        className="px-3 py-1.5 rounded-lg border border-[#94A3B8] text-xs font-bold text-[#0F172A] hover:bg-[#F4F6F8] transition-colors flex items-center gap-1"
-                      >
-                        <Edit3 className="h-3.5 w-3.5 text-[#C25E34]" />
-                        <span>Edit Rates</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => openCalendarSyncModal(property)}
+                          className="px-2.5 py-1.5 rounded-lg border border-emerald-600/40 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors flex items-center gap-1"
+                        >
+                          <Calendar className="h-3.5 w-3.5" />
+                          <span>Calendar & Sync</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditingPropId(property.id);
+                            setEditBasePrice(property.basePrice);
+                            setEditDiscountedPrice(property.discountedPrice || property.basePrice);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#94A3B8] text-xs font-bold text-[#0F172A] hover:bg-[#F4F6F8] transition-colors flex items-center gap-1"
+                        >
+                          <Edit3 className="h-3.5 w-3.5 text-[#C25E34]" />
+                          <span>Edit Rates</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Inline Rate Editor */}
@@ -2088,6 +2187,252 @@ export default function UnifiedPartnerPortal() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* PER-DATE INVENTORY CALENDAR & CHANNEL MANAGER SYNC MODAL */}
+      {syncModalProp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl border border-[#E2E8F0]">
+            <div className="sticky top-0 z-10 bg-white px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#0F172A] flex items-center gap-2">
+                  <Calendar className="h-5 w-5 text-emerald-600" />
+                  <span>Calendar Inventory &amp; OTA Channel Sync</span>
+                </h3>
+                <p className="text-xs text-[#64748B] font-medium">
+                  {syncModalProp.name} &bull; Live per-date room counts, iCal feeds &amp; 2-way PMS webhooks
+                </p>
+              </div>
+              <button
+                onClick={() => setSyncModalProp(null)}
+                className="p-2 rounded-full hover:bg-[#F1F5F9] text-[#475569]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {syncMsg && (
+                <div className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{syncMsg}</span>
+                </div>
+              )}
+
+              {/* Section 1: 2-Way iCal & Channel Manager API */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#0F172A] uppercase tracking-wider">
+                    <Link2 className="h-4 w-4 text-emerald-600" />
+                    <span>iCal (.ics) 2-Way Sync (Airbnb / Booking.com)</span>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
+                      WanderStay Export Calendar URL (Paste into Airbnb/Booking)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={apiClient.getHotelIcalExportUrl(syncModalProp.id)}
+                        className="flex-1 px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[11px] font-mono text-[#334155]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(
+                            apiClient.getHotelIcalExportUrl(syncModalProp.id),
+                          );
+                          setIcalCopied(true);
+                          setTimeout(() => setIcalCopied(false), 2000);
+                        }}
+                        className="px-3 py-2 rounded-xl bg-[#0F172A] text-white text-xs font-bold flex items-center gap-1"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>{icalCopied ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
+                      External OTA iCal Import URL (.ics)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        value={icalUrlInput}
+                        onChange={(e) => setIcalUrlInput(e.target.value)}
+                        placeholder="https://www.airbnb.com/calendar/ical/..."
+                        className="flex-1 px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold"
+                      />
+                      <button
+                        type="button"
+                        disabled={syncBusy || !icalUrlInput.trim()}
+                        onClick={handleTriggerIcalSync}
+                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
+                        <span>Sync Now</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#0F172A] uppercase tracking-wider">
+                    <Key className="h-4 w-4 text-[#C25E34]" />
+                    <span>Channel Manager ARI Webhook (eZee / Staah / PMS)</span>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
+                      Outbound Booking Webhook URL (POST on Book/Cancel)
+                    </label>
+                    <input
+                      type="url"
+                      value={webhookUrlInput}
+                      onChange={(e) => setWebhookUrlInput(e.target.value)}
+                      placeholder="https://pms.yourchannelmanager.com/webhook/wanderstay"
+                      className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold"
+                    />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <label className="block text-[11px] font-bold text-[#475569] mb-1">
+                        Inbound ARI API Key (Header: x-channel-api-key)
+                      </label>
+                      <input
+                        type="text"
+                        value={apiKeyInput}
+                        onChange={(e) => setApiKeyInput(e.target.value)}
+                        placeholder="ws_live_pms_key_..."
+                        className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-mono"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={syncBusy}
+                      onClick={handleSaveChannelConfig}
+                      className="px-4 py-2 rounded-xl bg-[#C25E34] hover:bg-[#A94E28] text-white text-xs font-bold"
+                    >
+                      Save Config
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: 14-Day Per-Date Room Inventory Grid */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-extrabold text-[#0F172A]">
+                    14-Day Room Availability &amp; Date Blocking
+                  </h4>
+                  <span className="text-[11px] font-semibold text-[#64748B]">
+                    Adjust rooms per night or click Block (0) to stop-sell a date
+                  </span>
+                </div>
+
+                {inventoryLoading ? (
+                  <div className="py-10 text-center text-xs font-semibold text-[#64748B]">
+                    Loading live per-date inventory...
+                  </div>
+                ) : !inventoryData?.calendar?.length ? (
+                  <div className="py-8 text-center text-xs font-semibold text-[#64748B]">
+                    No room categories found for this property.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border border-[#E2E8F0] rounded-2xl">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] uppercase text-[#64748B]">
+                        <tr>
+                          <th className="px-4 py-3 font-extrabold">Date</th>
+                          {inventoryData.rooms.map((rm: any) => (
+                            <th key={rm.id} className="px-4 py-3 font-extrabold">
+                              {rm.name}
+                              <span className="block text-[10px] font-normal text-[#94A3B8]">
+                                Cap: {rm.totalInventory} &bull; ₹{rm.basePrice}/night
+                              </span>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {inventoryData.calendar.map((day: any) => (
+                          <tr key={day.date} className="hover:bg-[#F8FAFC]/60">
+                            <td className="px-4 py-3 font-bold text-[#0F172A] whitespace-nowrap">
+                              {day.date}
+                            </td>
+                            {day.rooms.map((cell: any) => (
+                              <td key={cell.roomTypeId} className="px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md font-extrabold text-[11px] ${
+                                      cell.availableRooms === 0
+                                        ? 'bg-red-100 text-red-700'
+                                        : 'bg-emerald-100 text-emerald-700'
+                                    }`}
+                                  >
+                                    {cell.availableRooms} avail
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={syncBusy || cell.availableRooms <= 0}
+                                    onClick={() =>
+                                      handleUpdateNightInventory(
+                                        cell.roomTypeId,
+                                        day.date,
+                                        Math.max(0, cell.availableRooms - 1),
+                                      )
+                                    }
+                                    className="w-6 h-6 rounded border border-[#CBD5E1] font-bold hover:bg-[#F1F5F9] disabled:opacity-40"
+                                  >
+                                    -
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={syncBusy || cell.availableRooms >= cell.totalRooms}
+                                    onClick={() =>
+                                      handleUpdateNightInventory(
+                                        cell.roomTypeId,
+                                        day.date,
+                                        Math.min(cell.totalRooms, cell.availableRooms + 1),
+                                      )
+                                    }
+                                    className="w-6 h-6 rounded border border-[#CBD5E1] font-bold hover:bg-[#F1F5F9] disabled:opacity-40"
+                                  >
+                                    +
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={syncBusy}
+                                    onClick={() =>
+                                      handleUpdateNightInventory(
+                                        cell.roomTypeId,
+                                        day.date,
+                                        cell.availableRooms === 0 ? cell.totalRooms : 0,
+                                      )
+                                    }
+                                    className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                      cell.availableRooms === 0
+                                        ? 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
+                                        : 'border-red-200 text-red-600 hover:bg-red-50'
+                                    }`}
+                                  >
+                                    {cell.availableRooms === 0 ? 'Unblock' : 'Block'}
+                                  </button>
+                                </div>
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

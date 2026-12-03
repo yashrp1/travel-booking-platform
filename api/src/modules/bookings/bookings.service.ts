@@ -192,6 +192,25 @@ export class BookingsService {
       );
       const roomsRequested = Math.max(1, Number(dto.numberOfRooms) || 1);
 
+      const nightDates: Date[] = [];
+      const startUtc = Date.UTC(inDate.getUTCFullYear(), inDate.getUTCMonth(), inDate.getUTCDate());
+      const endUtcRaw = Date.UTC(outDate.getUTCFullYear(), outDate.getUTCMonth(), outDate.getUTCDate());
+      const endUtc = endUtcRaw > startUtc ? endUtcRaw : startUtc + 24 * 60 * 60 * 1000;
+      for (let t = startUtc; t < Math.min(endUtc, startUtc + 60 * 24 * 60 * 60 * 1000); t += 24 * 60 * 60 * 1000) {
+        nightDates.push(new Date(t));
+      }
+
+      const existingInventories = await this.prisma.roomInventory.findMany({
+        where: {
+          roomTypeId: roomType.id,
+          date: { in: nightDates },
+        },
+      });
+      const invByDate = new Map<string, any>();
+      for (const inv of existingInventories) {
+        invByDate.set(new Date(inv.date).toISOString().slice(0, 10), inv);
+      }
+
       const mealLabel = (dto.mealPlan || '').toUpperCase();
       const mealAddon = mealLabel.includes('MAP') || mealLabel.includes('DINNER')
         ? 2800
@@ -200,7 +219,12 @@ export class BookingsService {
         : 0;
 
       const nightlyRate = Number(roomType.basePricePerNight) || Number(hotel.pricePerNight) || 4500;
-      const computedBase = (nightlyRate + mealAddon) * nights * roomsRequested;
+      const roomStaySum = nightDates.reduce((sum, d) => {
+        const inv = invByDate.get(d.toISOString().slice(0, 10));
+        const rate = inv?.priceOverride != null ? Number(inv.priceOverride) : nightlyRate;
+        return sum + rate;
+      }, 0);
+      const computedBase = (roomStaySum + mealAddon * nightDates.length) * roomsRequested;
       const baseAmount = computedBase > 0 ? computedBase : Number(dto.baseAmount);
 
       let discountAmount = 0;
@@ -233,20 +257,47 @@ export class BookingsService {
       const initialStatus = payMode === 'PAY_AT_HOTEL' ? 'CONFIRMED' : 'PAYMENT_PENDING';
 
       const created = await this.prisma.$transaction(async (tx) => {
-        // Atomic inventory decrement
-        const dec = await tx.roomType.updateMany({
-          where: {
-            id: roomType.id,
-            availableRooms: { gte: roomsRequested },
-          },
-          data: {
-            availableRooms: { decrement: roomsRequested },
-          },
-        });
-        if (dec.count === 0) {
-          throw new ConflictException(
-            `Not enough rooms available in ${roomType.name}. Please choose another room category.`,
-          );
+        // Atomic per-date RoomInventory lock for each night in [checkIn, checkOut)
+        const baseCapacity = roomType.availableRooms ?? roomType.totalInventory ?? 10;
+        const totalCap = roomType.totalInventory ?? 10;
+
+        for (const nightDate of nightDates) {
+          const existingNight = await tx.roomInventory.findUnique({
+            where: { roomTypeId_date: { roomTypeId: roomType.id, date: nightDate } },
+          });
+
+          if (existingNight) {
+            const dec = await tx.roomInventory.updateMany({
+              where: {
+                id: existingNight.id,
+                availableRooms: { gte: roomsRequested },
+              },
+              data: {
+                availableRooms: { decrement: roomsRequested },
+                bookedRooms: { increment: roomsRequested },
+              },
+            });
+            if (dec.count === 0) {
+              throw new ConflictException(
+                `Sold out on ${nightDate.toISOString().slice(0, 10)} for ${roomType.name}. Please adjust dates or room category.`,
+              );
+            }
+          } else {
+            if (baseCapacity < roomsRequested) {
+              throw new ConflictException(
+                `Not enough rooms available in ${roomType.name}. Please choose another room category.`,
+              );
+            }
+            await tx.roomInventory.create({
+              data: {
+                roomTypeId: roomType.id,
+                date: nightDate,
+                totalRooms: totalCap,
+                bookedRooms: roomsRequested,
+                availableRooms: Math.max(0, baseCapacity - roomsRequested),
+              },
+            });
+          }
         }
 
         const userId = await this.ensureUserId(tx, {
@@ -309,6 +360,19 @@ export class BookingsService {
           },
         });
       });
+
+      if (hotel.channelWebhookUrl) {
+        this.dispatchChannelWebhook(hotel.channelWebhookUrl, hotel.channelApiKey, {
+          event: 'BOOKING_CREATED',
+          bookingReference: created.bookingReference,
+          hotelId: hotel.id,
+          roomTypeId: roomType.id,
+          checkInDate: inDate.toISOString().slice(0, 10),
+          checkOutDate: outDate.toISOString().slice(0, 10),
+          numberOfRooms: roomsRequested,
+          status: created.status,
+        });
+      }
 
       return this.mapBookingResponse(created);
     } finally {
@@ -677,12 +741,35 @@ export class BookingsService {
       });
 
       if (existing.category === 'HOTEL' && existing.hotelDetails) {
-        await tx.roomType.updateMany({
-          where: { id: existing.hotelDetails.roomTypeId },
-          data: {
-            availableRooms: { increment: existing.hotelDetails.numberOfRooms || 1 },
-          },
-        });
+        const roomsCount = existing.hotelDetails.numberOfRooms || 1;
+        const cIn = new Date(existing.hotelDetails.checkInDate);
+        const cOut = new Date(existing.hotelDetails.checkOutDate);
+        const startUtc = Date.UTC(cIn.getUTCFullYear(), cIn.getUTCMonth(), cIn.getUTCDate());
+        const endUtcRaw = Date.UTC(cOut.getUTCFullYear(), cOut.getUTCMonth(), cOut.getUTCDate());
+        const endUtc = endUtcRaw > startUtc ? endUtcRaw : startUtc + 24 * 60 * 60 * 1000;
+
+        for (let t = startUtc; t < Math.min(endUtc, startUtc + 60 * 24 * 60 * 60 * 1000); t += 24 * 60 * 60 * 1000) {
+          const nightDate = new Date(t);
+          const inv = await tx.roomInventory.findUnique({
+            where: {
+              roomTypeId_date: {
+                roomTypeId: existing.hotelDetails.roomTypeId,
+                date: nightDate,
+              },
+            },
+          });
+          if (inv) {
+            const restoredAvail = Math.min(inv.totalRooms, inv.availableRooms + roomsCount);
+            const restoredBooked = Math.max(0, inv.bookedRooms - roomsCount);
+            await tx.roomInventory.update({
+              where: { id: inv.id },
+              data: {
+                availableRooms: restoredAvail,
+                bookedRooms: restoredBooked,
+              },
+            });
+          }
+        }
       }
 
       if (existing.category === 'BUS' && existing.busDetails) {
@@ -709,6 +796,25 @@ export class BookingsService {
       }
     });
 
+    if (existing.category === 'HOTEL' && existing.hotelDetails) {
+      const hotel = await this.prisma.hotel.findUnique({
+        where: { id: existing.hotelDetails.hotelId },
+        select: { id: true, channelWebhookUrl: true, channelApiKey: true },
+      });
+      if (hotel?.channelWebhookUrl) {
+        this.dispatchChannelWebhook(hotel.channelWebhookUrl, hotel.channelApiKey, {
+          event: 'BOOKING_CANCELLED',
+          bookingReference: reference,
+          hotelId: hotel.id,
+          roomTypeId: existing.hotelDetails.roomTypeId,
+          checkInDate: new Date(existing.hotelDetails.checkInDate).toISOString().slice(0, 10),
+          checkOutDate: new Date(existing.hotelDetails.checkOutDate).toISOString().slice(0, 10),
+          numberOfRooms: existing.hotelDetails.numberOfRooms,
+          status: 'CANCELLED',
+        });
+      }
+    }
+
     return {
       success: true,
       bookingReference: reference,
@@ -716,6 +822,25 @@ export class BookingsService {
       refundAmount: Number(existing.totalPayable),
       message: 'Booking cancelled and refund initiated to original payment source.',
     };
+  }
+
+  private dispatchChannelWebhook(
+    webhookUrl: string,
+    apiKey: string | null | undefined,
+    payload: Record<string, any>,
+  ) {
+    fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'x-channel-api-key': apiKey } : {}),
+      },
+      body: JSON.stringify({
+        ...payload,
+        timestamp: new Date().toISOString(),
+      }),
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => {});
   }
 
   async listUserBookings(userId: string) {
