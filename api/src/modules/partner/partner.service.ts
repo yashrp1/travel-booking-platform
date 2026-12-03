@@ -4,6 +4,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   ForbiddenException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { HotelsService } from '../hotels/hotels.service';
 import { CabsService } from '../cabs/cabs.service';
@@ -26,7 +27,7 @@ export interface PartnerAccount {
 }
 
 @Injectable()
-export class PartnerService {
+export class PartnerService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly hotelsService: HotelsService,
@@ -34,6 +35,62 @@ export class PartnerService {
     private readonly busesService: BusesService,
     private readonly bookingsService: BookingsService,
   ) {}
+
+  async onModuleInit() {
+    const demoPartners = [
+      {
+        id: 'ptr_integrated_demo',
+        businessName: 'WanderStay Grand Hospitality & Fleet',
+        contactName: 'Vikramaditya Mehta',
+        email: 'integrated@wanderstay.com',
+        phone: '+91 98201 11223',
+        services: ['HOTELS', 'CABS', 'BUSES'],
+      },
+      {
+        id: 'ptr_hotelier_demo',
+        businessName: 'Malabar Heritage Stays',
+        contactName: 'Ananya Nair',
+        email: 'hotelier@wanderstay.com',
+        phone: '+91 98450 44556',
+        services: ['HOTELS'],
+      },
+      {
+        id: 'ptr_cab_demo',
+        businessName: 'Royal Chauffeur & Outstation Fleet',
+        contactName: 'Rajeshwar Singh',
+        email: 'caboperator@wanderstay.com',
+        phone: '+91 98111 77889',
+        services: ['CABS'],
+      },
+    ];
+
+    try {
+      for (const demo of demoPartners) {
+        const existing = await this.prisma.partner.findUnique({
+          where: { email: demo.email },
+        });
+        if (!existing) {
+          await this.prisma.partner.create({
+            data: {
+              ...demo,
+              password: hashPassword('Partner@2026'),
+            },
+          });
+        }
+      }
+
+      // Ensure at least one active hotel is linked to the integrated & hotelier demo partners for testing
+      await this.prisma.hotel.updateMany({
+        where: { partnerId: null },
+        data: {
+          partnerId: 'ptr_integrated_demo',
+          partnerName: 'WanderStay Grand Hospitality & Fleet',
+        },
+      });
+    } catch {
+      // Non-fatal if DB is not yet migrated during build
+    }
+  }
 
   private mapDbPartner(p: any): PartnerAccount {
     return {

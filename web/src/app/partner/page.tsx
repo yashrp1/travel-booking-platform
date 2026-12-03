@@ -517,9 +517,9 @@ export default function UnifiedPartnerPortal() {
                     >
                       <div className="flex items-center justify-between">
                         <strong className="text-[#0F172A] font-bold">1. Integrated Provider (Hotels + Cab Fleet)</strong>
-                        <span className="text-[10px] bg-[#C25E34] text-[#18181B]/10 text-[#C25E34] font-bold px-2 py-0.5 rounded">BOTH SERVICES</span>
+                        <span className="text-[10px] bg-[#C25E34]/15 text-[#C25E34] font-bold px-2 py-0.5 rounded">BOTH SERVICES</span>
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5">Operates luxury resort &amp; commercial Mercedes/Innova chauffeur fleet.</p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">Operates luxury resort &amp; commercial Mercedes/Innova chauffeur fleet. (<span className="font-mono text-[#0F172A]">integrated@wanderstay.com</span> / <span className="font-mono text-[#0F172A]">Partner@2026</span>)</p>
                     </button>
 
                     <button
@@ -531,7 +531,7 @@ export default function UnifiedPartnerPortal() {
                         <strong className="text-[#0F172A] font-bold">2. Hotelier / Homestay Host Only</strong>
                         <span className="text-[10px] bg-stone-200 text-stone-800 font-bold px-2 py-0.5 rounded">STAYS ONLY</span>
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5">Operates boutique plantation homestay &amp; cottages.</p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">Operates boutique plantation homestay &amp; cottages. (<span className="font-mono text-[#0F172A]">hotelier@wanderstay.com</span> / <span className="font-mono text-[#0F172A]">Partner@2026</span>)</p>
                     </button>
 
                     <button
@@ -543,7 +543,7 @@ export default function UnifiedPartnerPortal() {
                         <strong className="text-[#0F172A] font-bold">3. Cab Fleet Operator Only</strong>
                         <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">CABS ONLY</span>
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5">Commercial fleet operator managing outstation sedans and SUVs.</p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">Commercial fleet operator managing outstation sedans and SUVs. (<span className="font-mono text-[#0F172A]">caboperator@wanderstay.com</span> / <span className="font-mono text-[#0F172A]">Partner@2026</span>)</p>
                     </button>
                   </div>
                 </div>
