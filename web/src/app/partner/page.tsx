@@ -447,7 +447,7 @@ export default function UnifiedPartnerPortal() {
               <button
                 onClick={() => { setAuthMode('LOGIN'); setAuthError(''); }}
                 className={`flex-1 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  authMode === 'LOGIN' ? 'bg-[#C25E34] text-[#18181B] text-white shadow-sm' : 'text-gray-300 hover:text-white'
+                  authMode === 'LOGIN' ? 'bg-[#C25E34] text-white shadow-sm' : 'text-gray-300 hover:text-white'
                 }`}
               >
                 Partner Sign In
@@ -455,7 +455,7 @@ export default function UnifiedPartnerPortal() {
               <button
                 onClick={() => { setAuthMode('REGISTER'); setAuthError(''); }}
                 className={`flex-1 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  authMode === 'REGISTER' ? 'bg-[#C25E34] text-[#18181B] text-white shadow-sm' : 'text-gray-300 hover:text-white'
+                  authMode === 'REGISTER' ? 'bg-[#C25E34] text-white shadow-sm' : 'text-gray-300 hover:text-white'
                 }`}
               >
                 Register Business
@@ -748,208 +748,329 @@ export default function UnifiedPartnerPortal() {
   const hasBoth = hasHotels && hasCabs;
 
   return (
-    <div className="min-h-screen bg-[#F4F6F8] text-[#0F172A]">
-      {/* Top Partner Navigation */}
-      <header className="sticky top-0 z-40 bg-[#0F172A] text-[#F4F6F8] shadow-md border-b border-[#3D3532]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#C25E34] via-[#0084FF] to-[#94A3B8] flex items-center justify-center font-black shadow-md">
-                <Briefcase className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-black font-sans font-black tracking-tight text-white">
-                    Wander<span className="text-[#C25E34] italic">Stay</span>
-                  </span>
-                  <span className="rounded bg-stone-700 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-white">
-                    PARTNER CENTRAL
-                  </span>
-                </div>
-                <p className="text-[10px] text-[#94A3B8]">
-                  {partner.businessName} • {partner.contactName}
-                </p>
-              </div>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-4 text-xs">
-            {/* Active Service Badges */}
-            <div className="hidden md:flex items-center gap-2">
-              {hasHotels && (
-                <span className="flex items-center gap-1 rounded-full bg-amber-500/10 text-stone-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
-                  <Hotel className="h-3 w-3" />
-                  <span>Stays Enabled</span>
-                </span>
-              )}
-              {hasCabs && (
-                <span className="flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
-                  <Car className="h-3 w-3" />
-                  <span>Cab Fleet Enabled</span>
-                </span>
-              )}
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col lg:flex-row">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#181514] text-white border-r border-white/10 z-40">
+        <div className="p-5 border-b border-white/10">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#C25E34] to-[#E07A5F] flex items-center justify-center font-black shadow-md shrink-0">
+              <Briefcase className="h-4.5 w-4.5 text-white" />
             </div>
-
-            {/* Service Customizer Button */}
-            <button
-              onClick={() => setIsServicesModalOpen(true)}
-              className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 font-bold text-white transition-colors flex items-center gap-1.5 cursor-pointer text-xs"
-              title="Add or remove business services"
-            >
-              <Settings className="h-3.5 w-3.5 text-[#94A3B8]" />
-              <span className="hidden sm:inline">Manage Services</span>
-            </button>
-
-            {/* Live Guest Marketplace Link */}
-            <Link
-              href="/"
-              target="_blank"
-              className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 font-bold text-white transition-colors flex items-center gap-1"
-            >
-              <span className="hidden sm:inline">Live Marketplace</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-
-            {/* Sign Out */}
-            <button
-              onClick={handleLogout}
-              className="rounded-lg bg-red-600/80 hover:bg-red-600 px-3 py-1.5 font-bold text-white transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
-            </button>
-          </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-base font-black tracking-tight text-white">
+                  Wander<span className="text-[#C25E34] italic">Stay</span>
+                </span>
+              </div>
+              <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-stone-300">
+                PARTNER CENTRAL
+              </span>
+            </div>
+          </Link>
         </div>
 
-        {/* Dynamic Partner Navigation Strip */}
-        <div className="border-t border-[#3D3532] bg-[#1E1A19]">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 py-2 overflow-x-auto">
-            <div className="flex items-center gap-2 sm:gap-4">
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-xs">
+          <div>
+            <p className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-stone-500">
+              Workspace
+            </p>
+            <div className="space-y-1">
               <button
                 onClick={() => setActiveTab('OVERVIEW')}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'OVERVIEW' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
+                className={`w-full px-3 py-2.5 font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2.5 ${
+                  activeTab === 'OVERVIEW'
+                    ? 'bg-[#C25E34] text-white shadow-sm'
+                    : 'text-stone-300 hover:bg-white/5 hover:text-white'
                 }`}
               >
-                <TrendingUp className="h-3.5 w-3.5" />
+                <TrendingUp className="h-4 w-4 shrink-0" />
                 <span>Executive Overview</span>
               </button>
 
-              {/* Stays Tab (Conditional on Partner Having Hotels/Stays) */}
+              <button
+                onClick={() => setActiveTab('BOOKINGS')}
+                className={`w-full px-3 py-2.5 font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-between ${
+                  activeTab === 'BOOKINGS'
+                    ? 'bg-[#C25E34] text-white shadow-sm'
+                    : 'text-stone-300 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Clock className="h-4 w-4 shrink-0" />
+                  <span>Bookings Ledger</span>
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-extrabold">
+                  {bookings.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-stone-500">
+              Supply &amp; Inventory
+            </p>
+            <div className="space-y-1">
               {hasHotels && (
-                <button
-                  onClick={() => setActiveTab('HOTELS')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'HOTELS' ? 'bg-[#C25E34] text-[#18181B] text-white' : 'text-[#94A3B8] hover:text-white'
-                  }`}
-                >
-                  <Hotel className="h-3.5 w-3.5" />
-                  <span>Accommodations &amp; Stays ({properties.length})</span>
-                </button>
+                <>
+                  <button
+                    onClick={() => setActiveTab('HOTELS')}
+                    className={`w-full px-3 py-2.5 font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-between ${
+                      activeTab === 'HOTELS'
+                        ? 'bg-[#C25E34] text-white shadow-sm'
+                        : 'text-stone-300 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Hotel className="h-4 w-4 shrink-0" />
+                      <span>Stays &amp; Properties</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-extrabold">
+                      {properties.length}
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab('CALENDAR')}
+                    className={`w-full px-3 py-2.5 font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2.5 ${
+                      activeTab === 'CALENDAR'
+                        ? 'bg-[#C25E34] text-white shadow-sm'
+                        : 'text-stone-300 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Calendar className="h-4 w-4 shrink-0" />
+                    <span>90-Day Rates &amp; ARI</span>
+                  </button>
+                </>
               )}
 
-              {/* Cabs Tab (Conditional on Partner Having Cabs) */}
               {hasCabs && (
                 <button
                   onClick={() => setActiveTab('CABS')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'CABS' ? 'bg-[#C25E34] text-white' : 'text-[#94A3B8] hover:text-white'
+                  className={`w-full px-3 py-2.5 font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-between ${
+                    activeTab === 'CABS'
+                      ? 'bg-[#C25E34] text-white shadow-sm'
+                      : 'text-stone-300 hover:bg-white/5 hover:text-white'
                   }`}
                 >
-                  <Car className="h-3.5 w-3.5" />
-                  <span>Fleet &amp; Cabs ({vehicles.length})</span>
+                  <span className="flex items-center gap-2.5">
+                    <Car className="h-4 w-4 shrink-0" />
+                    <span>Cab Fleet</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-extrabold">
+                    {vehicles.length}
+                  </span>
                 </button>
               )}
 
-              {/* Buses Tab (Conditional on Partner Having Buses) */}
               {hasBuses && (
                 <button
                   onClick={() => setActiveTab('BUSES')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'BUSES' ? 'bg-[#C25E34] text-white' : 'text-[#94A3B8] hover:text-white'
+                  className={`w-full px-3 py-2.5 font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-between ${
+                    activeTab === 'BUSES'
+                      ? 'bg-[#C25E34] text-white shadow-sm'
+                      : 'text-stone-300 hover:bg-white/5 hover:text-white'
                   }`}
                 >
-                  <Bus className="h-3.5 w-3.5" />
-                  <span>Buses &amp; Routes ({buses.length})</span>
-                </button>
-              )}
-
-              {/* Unified Bookings Ledger */}
-              <button
-                onClick={() => setActiveTab('BOOKINGS')}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'BOOKINGS' ? 'bg-[#C25E34] text-white' : 'text-[#94A3B8] hover:text-white'
-                }`}
-              >
-                <Clock className="h-3.5 w-3.5" />
-                <span>Bookings Ledger ({bookings.length})</span>
-              </button>
-
-              {/* IngoMMT Parity: 90-Day Room Availability & Dynamic Rate Calendar */}
-              {hasHotels && (
-                <button
-                  onClick={() => setActiveTab('CALENDAR')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === 'CALENDAR' ? 'bg-[#C25E34] text-white' : 'text-[#94A3B8] hover:text-white'
-                  }`}
-                >
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>90-Day Rates &amp; Inventory</span>
+                  <span className="flex items-center gap-2.5">
+                    <Bus className="h-4 w-4 shrink-0" />
+                    <span>Buses &amp; Routes</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-extrabold">
+                    {buses.length}
+                  </span>
                 </button>
               )}
             </div>
+          </div>
 
-            {/* Quick Action Buttons */}
+          <div>
+            <p className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-stone-500">
+              Account
+            </p>
+            <button
+              onClick={() => setIsServicesModalOpen(true)}
+              className="w-full px-3 py-2.5 font-bold rounded-xl text-stone-300 hover:bg-white/5 hover:text-white transition-colors cursor-pointer flex items-center gap-2.5"
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              <span>Manage Services</span>
+            </button>
+          </div>
+        </nav>
+
+        <div className="p-4 border-t border-white/10 space-y-3 bg-[#141110]">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-full bg-[#C25E34]/20 border border-[#C25E34]/40 flex items-center justify-center text-xs font-black text-[#E07A5F] shrink-0">
+              {(partner.businessName || 'P')[0]}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white truncate">{partner.businessName}</p>
+              <p className="text-[10px] text-stone-400 truncate">{partner.contactName}</p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full rounded-xl bg-white/5 hover:bg-red-600/80 border border-white/10 px-3 py-2 text-xs font-bold text-stone-200 hover:text-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8 gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Link href="/" className="lg:hidden h-8 w-8 rounded-lg bg-[#C25E34] flex items-center justify-center shrink-0">
+                <Briefcase className="h-4 w-4 text-white" />
+              </Link>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-lg font-extrabold text-[#0F172A] truncate">
+                  {activeTab === 'OVERVIEW' && 'Executive Overview'}
+                  {activeTab === 'HOTELS' && 'Accommodations & Stays'}
+                  {activeTab === 'CABS' && 'Cab & Chauffeur Fleet'}
+                  {activeTab === 'BUSES' && 'Buses & Intercity Routes'}
+                  {activeTab === 'BOOKINGS' && 'Bookings Ledger'}
+                  {activeTab === 'CALENDAR' && '90-Day Rates & Inventory'}
+                </h1>
+                <p className="text-[11px] text-[#64748B] truncate">
+                  {partner.businessName} &bull; Real-time inventory, channel sync &amp; payouts
+                </p>
+              </div>
+            </div>
+
             <div className="flex items-center gap-2 shrink-0">
               {hasHotels && (
                 <button
                   onClick={() => setIsPropertyModalOpen(true)}
-                  className="btn-search-gradient px-3 py-1.5 text-xs font-bold text-white rounded-lg shadow-sm flex items-center gap-1 cursor-pointer"
+                  className="btn-search-gradient px-3 py-2 text-xs font-bold text-white rounded-xl shadow-sm flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>List Stay</span>
+                  <span className="hidden sm:inline">List Stay</span>
                 </button>
               )}
-
               {hasCabs && (
                 <button
                   onClick={() => setIsVehicleModalOpen(true)}
-                  className="bg-amber-600 hover:bg-amber-700 px-3 py-1.5 text-xs font-bold text-white rounded-lg shadow-sm flex items-center gap-1 cursor-pointer transition-colors"
+                  className="bg-amber-600 hover:bg-amber-700 px-3 py-2 text-xs font-bold text-white rounded-xl shadow-sm flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add Cab</span>
+                  <span className="hidden sm:inline">Add Cab</span>
                 </button>
               )}
-
               {hasBuses && (
                 <button
                   onClick={() => setIsBusModalOpen(true)}
-                  className="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white rounded-lg shadow-sm flex items-center gap-1 cursor-pointer transition-colors"
+                  className="bg-emerald-600 hover:bg-emerald-700 px-3 py-2 text-xs font-bold text-white rounded-xl shadow-sm flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add Bus Route</span>
+                  <span className="hidden sm:inline">Add Bus</span>
                 </button>
               )}
+              <button
+                onClick={() => setIsServicesModalOpen(true)}
+                className="lg:hidden rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-2.5 py-2 text-xs font-bold text-[#0F172A] flex items-center gap-1 cursor-pointer"
+                title="Manage Services"
+              >
+                <Settings className="h-3.5 w-3.5" />
+              </button>
+              <Link
+                href="/"
+                target="_blank"
+                className="rounded-xl bg-[#0F172A] hover:bg-[#1E293B] px-3 py-2 text-xs font-bold text-white transition-colors flex items-center gap-1"
+              >
+                <span className="hidden sm:inline">Live Website</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="lg:hidden rounded-xl bg-red-50 hover:bg-red-100 px-2.5 py-2 text-xs font-bold text-red-600 cursor-pointer"
+                title="Sign Out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-        </div>
-      </header>
+
+          {/* Mobile Tab Strip */}
+          <div className="lg:hidden border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 flex items-center gap-2 overflow-x-auto">
+            <button
+              onClick={() => setActiveTab('OVERVIEW')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap ${
+                activeTab === 'OVERVIEW' ? 'bg-[#C25E34] text-white' : 'text-[#475569]'
+              }`}
+            >
+              Overview
+            </button>
+            {hasHotels && (
+              <button
+                onClick={() => setActiveTab('HOTELS')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap ${
+                  activeTab === 'HOTELS' ? 'bg-[#C25E34] text-white' : 'text-[#475569]'
+                }`}
+              >
+                Stays ({properties.length})
+              </button>
+            )}
+            {hasHotels && (
+              <button
+                onClick={() => setActiveTab('CALENDAR')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap ${
+                  activeTab === 'CALENDAR' ? 'bg-[#C25E34] text-white' : 'text-[#475569]'
+                }`}
+              >
+                90-Day Rates
+              </button>
+            )}
+            {hasCabs && (
+              <button
+                onClick={() => setActiveTab('CABS')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap ${
+                  activeTab === 'CABS' ? 'bg-[#C25E34] text-white' : 'text-[#475569]'
+                }`}
+              >
+                Cabs ({vehicles.length})
+              </button>
+            )}
+            {hasBuses && (
+              <button
+                onClick={() => setActiveTab('BUSES')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap ${
+                  activeTab === 'BUSES' ? 'bg-[#C25E34] text-white' : 'text-[#475569]'
+                }`}
+              >
+                Buses ({buses.length})
+              </button>
+            )}
+            <button
+              onClick={() => setActiveTab('BOOKINGS')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap ${
+                activeTab === 'BOOKINGS' ? 'bg-[#C25E34] text-white' : 'text-[#475569]'
+              }`}
+            >
+              Bookings ({bookings.length})
+            </button>
+          </div>
+        </header>
 
       {/* Main Container */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8 flex-1">
         {/* Banner Feedback */}
         {feedback && (
-          <div className="p-4 bg-stone-200 border border-stone-300 text-stone-900 rounded-2xl flex items-center gap-3 shadow-md animate-fade-in">
-            <CheckCircle2 className="h-5 w-5 text-amber-500 shrink-0" />
+          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl flex items-center gap-3 shadow-sm animate-fade-in">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
             <p className="text-xs font-bold">{feedback}</p>
           </div>
         )}
 
         {/* Opportunity Banner if partner only offers one service */}
         {!hasBoth && (
-          <div className="p-5 rounded-3xl bg-white border border-[#94A3B8]/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-5 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="h-10 w-10 rounded-2xl bg-[#C25E34] text-[#18181B]/10 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-2xl bg-[#C25E34]/10 flex items-center justify-center shrink-0">
                 <Sparkles className="h-5 w-5 text-[#C25E34]" />
               </div>
               <div>
@@ -1193,7 +1314,7 @@ export default function UnifiedPartnerPortal() {
                           </button>
                           <button
                             onClick={() => handleUpdateRates(property.id)}
-                            className="px-3 py-1 bg-[#C25E34] text-[#18181B] text-white text-xs font-bold rounded-lg"
+                            className="px-3 py-1 bg-[#C25E34] text-white text-xs font-bold rounded-lg"
                           >
                             Save
                           </button>
@@ -1471,7 +1592,7 @@ export default function UnifiedPartnerPortal() {
                     setFeedback('Applied +25% weekend surge across all Friday, Saturday & Sunday dates!');
                     setTimeout(() => setFeedback(null), 3000);
                   }}
-                  className="px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#C25E34] border border-[#94A3B8] text-xs font-bold hover:bg-[#C25E34] text-[#18181B] hover:text-white transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-full bg-[#C25E34]/10 text-[#C25E34] border border-[#C25E34]/30 text-xs font-bold hover:bg-[#C25E34] hover:text-white transition-colors cursor-pointer"
                 >
                   ⚡ Weekend Surge (+25%)
                 </button>
@@ -1487,7 +1608,7 @@ export default function UnifiedPartnerPortal() {
                     setFeedback('Applied New Year peak season rate (₹18,500/night) for Dec 24 – Jan 02!');
                     setTimeout(() => setFeedback(null), 3000);
                   }}
-                  className="px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#C25E34] border border-[#94A3B8] text-xs font-bold hover:bg-[#C25E34] text-[#18181B] hover:text-white transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-full bg-[#C25E34]/10 text-[#C25E34] border border-[#C25E34]/30 text-xs font-bold hover:bg-[#C25E34] hover:text-white transition-colors cursor-pointer"
                 >
                   🎉 Holiday Peak (Dec 24 - Jan 2)
                 </button>
@@ -1630,6 +1751,7 @@ export default function UnifiedPartnerPortal() {
           </div>
         )}
       </main>
+      </div>
 
       {/* MANAGE SERVICES MODAL */}
       {isServicesModalOpen && (
@@ -1637,7 +1759,7 @@ export default function UnifiedPartnerPortal() {
           <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#94A3B8]/40 overflow-hidden">
             <div className="bg-[#0F172A] p-6 text-white flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold font-sans font-black">Manage Business Services</h3>
+                <h3 className="text-base font-black text-white">Manage Business Services</h3>
                 <p className="text-xs text-[#94A3B8]">Toggle which travel services your business offers</p>
               </div>
               <button
@@ -1651,7 +1773,7 @@ export default function UnifiedPartnerPortal() {
             <div className="p-6 space-y-4 text-xs">
               <label
                 className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                  hasHotels ? 'border-[#C25E34] bg-[#C25E34] text-[#18181B]/5' : 'border-[#94A3B8]/40'
+                  hasHotels ? 'border-[#C25E34] bg-[#C25E34]/5' : 'border-[#94A3B8]/40'
                 }`}
               >
                 <div className="flex items-center gap-3">
