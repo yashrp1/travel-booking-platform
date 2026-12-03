@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "NestJS Modular Monolith API for MakeMyTrip-inspired Hotel & Cab Booking Platform",
   "scripts": {
-    "build": "nest build",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
