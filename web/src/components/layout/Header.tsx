@@ -285,8 +285,8 @@ export default function Header({ activeTab, onTabChange, siteConfig: propSiteCon
 
           {/* Right Traveler Utilities */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Currency Selector */}
-            {siteConfig?.enableCurrencySelector !== false && (
+            {/* Currency Selector (only shown when explicitly enabled by Super Admin) */}
+            {siteConfig?.enableCurrencySelector === true && (
             <div className="relative hidden sm:block" ref={currencyMenuRef}>
               <button
                 type="button"
