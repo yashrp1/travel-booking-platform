@@ -489,15 +489,19 @@ function HotelListingContent() {
                   />
                   <span className="font-semibold text-pink-700">❤️ Couple Friendly</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={filterAssured}
-                    onChange={(e) => setFilterAssured(e.target.checked)}
-                    className="h-4 w-4 text-[#C25E34] rounded focus:ring-[#C25E34]"
-                  />
-                  <span className="font-semibold text-stone-800">🛡️ Oasis Assured (4.5★+)</span>
-                </label>
+                {siteConfig?.enableAssuredBadge === true && (
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={filterAssured}
+                      onChange={(e) => setFilterAssured(e.target.checked)}
+                      className="h-4 w-4 text-[#C25E34] rounded focus:ring-[#C25E34]"
+                    />
+                    <span className="font-semibold text-stone-800">
+                      🛡️ {siteConfig?.assuredBadgeName || 'Verified Stay'} (4.5★+)
+                    </span>
+                  </label>
+                )}
               </div>
             </div>
           </aside>
