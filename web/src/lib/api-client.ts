@@ -54,11 +54,14 @@ export interface CabQuoteResponse {
 
 export const apiClient = {
   // --- CUSTOMER AUTH, CO-TRAVELERS & SUPPORT ---
-  async sendOtp(phone: string) {
+  async sendOtp(emailOrPhone: string) {
+    const payload = emailOrPhone.includes('@')
+      ? { email: emailOrPhone }
+      : { phone: emailOrPhone };
     const res = await fetch(`${API_BASE_URL}/auth/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify(payload),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -67,7 +70,7 @@ export const apiClient = {
     return await res.json();
   },
 
-  async verifyOtp(payload: { phone: string; otp: string; name?: string; email?: string }) {
+  async verifyOtp(payload: { email?: string; phone?: string; otp: string; name?: string }) {
     const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

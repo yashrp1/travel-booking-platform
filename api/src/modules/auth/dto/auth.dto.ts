@@ -2,17 +2,27 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional, IsEmail } from 'class-validator';
 
 export class SendOtpDto {
-  @ApiProperty({ example: '+919876543210' })
+  @ApiPropertyOptional({ example: 'user@example.com' })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional({ example: '+919876543210' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  phone: string;
+  phone?: string;
 }
 
 export class VerifyOtpDto {
-  @ApiProperty({ example: '+919876543210' })
+  @ApiPropertyOptional({ example: 'user@example.com' })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional({ example: '+919876543210' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  phone: string;
+  phone?: string;
 
   @ApiProperty({ example: '123456' })
   @IsString()
@@ -23,11 +33,6 @@ export class VerifyOtpDto {
   @IsOptional()
   @IsString()
   name?: string;
-
-  @ApiPropertyOptional({ example: 'rahul.sharma@example.com' })
-  @IsOptional()
-  @IsEmail()
-  email?: string;
 }
 
 export class LoginDto {

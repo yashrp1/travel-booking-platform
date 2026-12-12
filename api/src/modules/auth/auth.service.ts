@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
 import { hashPassword, verifyPassword, signJwt } from '../../common/auth/security.util';
 import { SendOtpDto, VerifyOtpDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import * as nodemailer from 'nodemailer';
 
 export interface CustomerUser {
   id: string;
@@ -51,36 +52,75 @@ export class AuthService {
     };
   }
 
-  async sendOtp(dto: SendOtpDto) {
-    const cleanPhone = dto.phone.replace(/[^0-9+]/g, '');
-    if (cleanPhone.length < 10) {
-      throw new BadRequestException('Please enter a valid phone number.');
+  private async sendOtpEmail(toEmail: string, otp: string) {
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+    if (!smtpUser || !smtpPass) {
+      return false;
     }
 
-    const useTestOtp = !process.env.SMS_GATEWAY_API_KEY || process.env.SMS_GATEWAY_API_KEY.includes('your_');
-    const otp = useTestOtp ? '123456' : String(Math.floor(100000 + Math.random() * 900000));
-    await this.redisService.set(`otp:${cleanPhone}`, otp, 300);
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: false,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || smtpUser,
+      to: toEmail,
+      subject: 'Your WanderStay Verification Code',
+      text: `Your WanderStay 6-digit verification code is: ${otp}\n\nThis code expires in 5 minutes.`,
+      html: `<p>Your WanderStay 6-digit verification code is:</p><h2 style="letter-spacing:4px;">${otp}</h2><p>This code expires in 5 minutes.</p>`,
+    });
+    return true;
+  }
+
+  async sendOtp(dto: SendOtpDto) {
+    const cleanEmail = dto.email ? dto.email.trim().toLowerCase() : '';
+    const cleanPhone = dto.phone ? dto.phone.replace(/[^0-9+]/g, '') : '';
+    const target = cleanEmail || cleanPhone;
+
+    if (!target || (!cleanEmail && cleanPhone.length < 10)) {
+      throw new BadRequestException('Please enter a valid email address.');
+    }
+
+    const smtpConfigured = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+    const otp =
+      cleanEmail && smtpConfigured
+        ? String(Math.floor(100000 + Math.random() * 900000))
+        : '123456';
+
+    await this.redisService.set(`otp:${target}`, otp, 300);
+
+    if (cleanEmail && smtpConfigured) {
+      await this.sendOtpEmail(cleanEmail, otp);
+    }
 
     return {
       success: true,
-      message: `OTP sent successfully to ${cleanPhone}`,
-      ...(useTestOtp ? { otp } : {}),
+      message: `OTP sent successfully to ${target}`,
+      ...(!smtpConfigured ? { otp } : {}),
       expiresIn: 300,
     };
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
-    const cleanPhone = dto.phone.replace(/[^0-9+]/g, '');
-    const storedOtp = await this.redisService.get<string>(`otp:${cleanPhone}`);
-    const allowFallbackDevOtp =
-      !process.env.SMS_GATEWAY_API_KEY || process.env.SMS_GATEWAY_API_KEY.includes('your_');
+    const cleanEmail = dto.email ? dto.email.trim().toLowerCase() : '';
+    const cleanPhone = dto.phone ? dto.phone.replace(/[^0-9+]/g, '') : '';
+    const target = cleanEmail || cleanPhone;
+    if (!target) {
+      throw new BadRequestException('Email is required.');
+    }
 
-    if (dto.otp !== storedOtp && !(allowFallbackDevOtp && dto.otp === '123456')) {
+    const storedOtp = await this.redisService.get<string>(`otp:${target}`);
+    const smtpConfigured = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+
+    if (dto.otp !== storedOtp && !(!smtpConfigured && dto.otp === '123456')) {
       throw new BadRequestException('Invalid or expired OTP.');
     }
-    await this.redisService.del(`otp:${cleanPhone}`);
+    await this.redisService.del(`otp:${target}`);
 
-    const cleanEmail = dto.email ? dto.email.trim().toLowerCase() : null;
     const parts = (dto.name || 'WanderStay Guest').trim().split(' ');
     const firstName = parts[0] || 'WanderStay';
     const lastName = parts.slice(1).join(' ') || null;
@@ -88,17 +128,18 @@ export class AuthService {
     let user = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { phoneNumber: cleanPhone },
           ...(cleanEmail ? [{ email: cleanEmail }] : []),
+          ...(cleanPhone ? [{ phoneNumber: cleanPhone }] : []),
         ],
       },
     });
 
     if (!user) {
+      const fallbackPhone = cleanPhone || `email_${Date.now()}`;
       user = await this.prisma.user.create({
         data: {
-          phoneNumber: cleanPhone,
-          email: cleanEmail,
+          phoneNumber: fallbackPhone,
+          email: cleanEmail || null,
           firstName,
           lastName,
           role: 'CUSTOMER',

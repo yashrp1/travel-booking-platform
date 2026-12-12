@@ -50,15 +50,15 @@ export default function AuthModal({
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (cleanPhone.length !== 10) {
-      setError('Please enter a valid 10-digit Indian mobile number');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Please enter a valid email address');
       return;
     }
     setError('');
     setLoading(true);
     try {
-      const res = await apiClient.sendOtp(`+91${cleanPhone}`);
+      const res = await apiClient.sendOtp(cleanEmail);
       setOtpStep(true);
       if (res?.otp) {
         setOtp(res.otp);
@@ -79,12 +79,11 @@ export default function AuthModal({
     setError('');
     setLoading(true);
     try {
-      const clean = phone.replace(/\D/g, '');
+      const cleanEmail = email.trim().toLowerCase();
       const res = await apiClient.verifyOtp({
-        phone: `+91${clean}`,
+        email: cleanEmail,
         otp: otp.trim(),
         name: fullName.trim() || undefined,
-        email: email.trim() || undefined,
       });
 
       const userProfile: CustomerProfile = res.user;
@@ -134,22 +133,18 @@ export default function AuthModal({
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">
-                  Enter Mobile Number
+                  Enter Email Address
                 </label>
                 <div className="flex rounded-xl border border-stone-300 focus-within:border-[#C25E34] focus-within:ring-2 focus-within:ring-[#C25E34]/20 overflow-hidden shadow-xs">
-                  <span className="flex items-center bg-stone-100 px-3.5 text-sm font-bold text-stone-900 border-r border-stone-200">
-                    +91
-                  </span>
                   <input
-                    type="tel"
-                    value={phone}
+                    type="email"
+                    value={email}
                     onChange={(e) => {
-                      setPhone(e.target.value);
+                      setEmail(e.target.value);
                       setError('');
                     }}
-                    placeholder="98765 43210"
-                    maxLength={10}
-                    className="w-full px-3 py-2.5 text-sm font-semibold text-stone-900 focus:outline-none"
+                    placeholder="you@example.com"
+                    className="w-full px-3.5 py-2.5 text-sm font-semibold text-stone-900 focus:outline-none"
                     autoFocus
                   />
                 </div>
@@ -158,7 +153,7 @@ export default function AuthModal({
 
               <div className="rounded-xl bg-orange-50/60 border border-orange-100 p-3 text-xs text-stone-800 flex items-start gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-[#C25E34] shrink-0 mt-0.5" />
-                <span>We&apos;ll verify your account securely via a 6-digit WhatsApp/SMS OTP.</span>
+                <span>We&apos;ll verify your account securely via a 6-digit Email OTP.</span>
               </div>
 
               <button
