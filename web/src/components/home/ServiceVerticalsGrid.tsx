@@ -38,8 +38,7 @@ export function ServiceVerticalsGrid() {
 
   useEffect(() => {
     const baseUrl =
-      process.env.NEXT_PUBLIC_API_URL ||
-      'https://travel-booking-platform-z99z.onrender.com/api/v1';
+      process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
     fetch(`${baseUrl}/services/categories`)
       .then((res) => (res.ok ? res.json() : []))

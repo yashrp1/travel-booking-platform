@@ -36,8 +36,7 @@ function DynamicServiceContent() {
     let active = true;
     setLoading(true);
     const baseUrl =
-      process.env.NEXT_PUBLIC_API_URL ||
-      'https://travel-booking-platform-z99z.onrender.com/api/v1';
+      process.env.NEXT_PUBLIC_API_URL || '/api/v1';
     const qs = new URLSearchParams({ category: slug });
     if (cityFilter) qs.set('city', cityFilter);
 
