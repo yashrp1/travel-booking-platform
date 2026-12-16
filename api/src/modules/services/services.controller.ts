@@ -74,7 +74,7 @@ export class ServicesController {
 
   @Post('items')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'PARTNER', 'OPERATOR')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new service item (Movie, Event, Adventure, Package, etc.)' })
   createItem(@Body() body: any) {
@@ -83,7 +83,7 @@ export class ServicesController {
 
   @Patch('items/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles('ADMIN', 'PARTNER', 'OPERATOR')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a service item' })
   updateItem(@Param('id') id: string, @Body() body: any) {
