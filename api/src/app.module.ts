@@ -9,6 +9,7 @@ import { BusesModule } from './modules/buses/buses.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { ServicesModule } from './modules/services/services.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { PartnerModule } from './modules/partner/partner.module';
 import { OperatorModule } from './modules/operator/operator.module';
@@ -29,6 +30,7 @@ import { AdminModule } from './modules/admin/admin.module';
     PartnerModule,
     OperatorModule,
     AdminModule,
+    ServicesModule,
   ],
   controllers: [AppController],
 })

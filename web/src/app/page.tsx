@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Header from '@/components/layout/Header';
 import HeroSearchContainer from '@/components/home/HeroSearchContainer';
+import { ServiceVerticalsGrid } from '@/components/home/ServiceVerticalsGrid';
 import PopularDestinationsSection from '@/components/home/PopularDestinationsSection';
 import OffersSection from '@/components/home/OffersSection';
 import FeaturedHotels from '@/components/home/FeaturedHotels';
@@ -141,6 +142,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <ServiceVerticalsGrid />
 
         {/* Super Admin Controlled Dynamic Sections */}
         {siteConfig?.showPopularDestinations !== false && siteConfig?.enableHotels !== false && (
