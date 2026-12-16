@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, MapPin, Sparkles } from 'lucide-react';
@@ -15,7 +15,7 @@ interface ServiceItem {
   category?: { slug: string; name: string; icon: string };
 }
 
-export default function DynamicServicePage() {
+function DynamicServiceContent() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || 'services';
   const [items, setItems] = useState<ServiceItem[]>([]);
@@ -285,5 +285,13 @@ export default function DynamicServicePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function DynamicServicePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F4F6F8] flex items-center justify-center p-8 text-slate-500">Loading service...</div>}>
+      <DynamicServiceContent />
+    </Suspense>
   );
 }
